@@ -1,0 +1,21 @@
+# noesismirror-web Discovery
+
+- planning depth: deeply detailed
+- delivery mode: prototype
+- CI/CD expectations: basic
+- release model: phased rollout
+- quality bar:
+  - testing: unit tests for adapter and store; E2E smoke for beacon navigation
+  - observability: console error boundaries only for prototype
+  - performance: 60 FPS on M1 MacBook Air at 1080p, WebGL mode
+  - security: local-only regeneration bypass for prototype
+- team topology: small squad
+- coding agents available:
+  - planner / orchestrator: Claude
+  - UI / app implementation: Codex
+  - cloud / backend: Copilot
+  - validation: Gemini
+- external constraints:
+  - must reuse patterns from `false-earth`
+  - static deployment default; dynamic backend deferred
+  - target repo: Sheshiyer/noesismirror-web
