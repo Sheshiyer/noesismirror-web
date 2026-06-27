@@ -1,0 +1,26 @@
+{
+  "personId": "harshita",
+  "personName": "Harshita",
+  "palette": {
+    "primary": "#2A9D8F",
+    "secondary": "#E9C46A",
+    "accent": "#264653",
+    "terrain": ["#1a2f2b", "#2A9D8F", "#E9C46A"]
+  },
+  "terrainSeed": "harshita-19871015",
+  "beacons": [
+    {
+      "id": "synthesis",
+      "label": "Synthesis & Practices",
+      "type": "study",
+      "assetUrl": "/packs/harshita/reports/study-guide.md",
+      "position": { "x": 0, "z": 0 },
+      "flower": "composite-bloom",
+      "summary": "Integration themes and weekly witness practices."
+    }
+  ],
+  "regeneration": {
+    "endpoint": "/api/regenerate/harshita",
+    "allowed": true
+  }
+}
