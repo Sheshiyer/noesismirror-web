@@ -222,4 +222,4 @@ When launching external CLI workers (Codex, Copilot, Gemini):
 
 ## GitHub Tracking
 
-Issues will be created from the Phase 1 swarms first, then Phase 2 and Phase 3 as Phase 1 nears completion.
+Created Phase 1 issues: #1, #2, #3, #4, #5., then Phase 2 and Phase 3 as Phase 1 nears completion.
