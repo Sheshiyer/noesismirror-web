@@ -16,7 +16,7 @@ function placeBeacons(sections: Array<{ id: string; label: string; type: BeaconT
   const radius = 12;
   const count = sections.length;
   let placed = 0;
-  return sections.map((section, index) => {
+  return sections.map((section) => {
     let position: Position2D;
     if (section.id === 'synthesis') {
       position = { x: 0, z: 0 };

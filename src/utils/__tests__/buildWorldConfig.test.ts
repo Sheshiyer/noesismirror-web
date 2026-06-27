@@ -7,7 +7,7 @@ const sampleManifest = {
   personName: 'Harshita',
   palette: { primary: '#2A9D8F', secondary: '#E9C46A', accent: '#264653', terrain: ['#1a2f2b'] },
   sections: [
-    { id: 'synthesis', label: 'Synthesis & Practices', type: 'study', assetUrl: 'reports/study-guide.md', summary: 'Integration themes' },
+    { id: 'synthesis', label: 'Synthesis & Practices', type: 'study' as const, assetUrl: 'reports/study-guide.md', summary: 'Integration themes' },
   ],
 };
 
