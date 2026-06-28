@@ -6,7 +6,7 @@ import WorldScene from '../world/WorldScene';
 export default function WorldPage() {
   const { personId } = useParams();
   const { config, loading, error } = useWorldConfig(personId);
-  const { states } = useBeaconProximity({
+  const { states, activeBeaconId } = useBeaconProximity({
     beacons: config?.beacons ?? [],
     position: { x: 0, z: 0 },
   });
@@ -35,7 +35,7 @@ export default function WorldPage() {
 
   return (
     <div className="relative h-full w-full">
-      <WorldScene config={config} />
+      <WorldScene config={config} beaconStates={states} activeBeaconId={activeBeaconId} />
       <div className="pointer-events-none absolute left-4 top-4 z-10 max-w-xs rounded-lg border border-white/10 bg-black/40 p-4 backdrop-blur-sm">
         <h1 className="mb-2 text-xl font-light tracking-wide">{config.personName}'s World</h1>
         <div className="space-y-2">

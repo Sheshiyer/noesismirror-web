@@ -14,7 +14,7 @@ const config: WorldConfig = {
 
 describe('WorldScene', () => {
   it('renders a canvas for the world config', () => {
-    const { container } = render(<WorldScene config={config} />);
+    const { container } = render(<WorldScene config={config} beaconStates={{}} activeBeaconId={null} />);
     expect(container.querySelector('canvas')).toBeTruthy();
   });
 });

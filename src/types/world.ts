@@ -1,5 +1,6 @@
 export type BeaconType = 'reading' | 'audio' | 'video' | 'slides' | 'study';
 export type FlowerVariant = 'lotus' | 'spiral-reed' | 'crystal-cluster' | 'flame-ring' | 'composite-bloom';
+export type BeaconState = 'dormant' | 'approachable' | 'active';
 
 export interface Position2D {
   x: number;

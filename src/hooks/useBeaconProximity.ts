@@ -1,8 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useWorldStore } from '../stores/worldStore';
-import type { Beacon, Position2D } from '../types/world';
-
-export type BeaconState = 'dormant' | 'approachable' | 'active';
+import type { Beacon, BeaconState, Position2D } from '../types/world';
 
 export interface BeaconProximityResult {
   states: Record<string, BeaconState>;

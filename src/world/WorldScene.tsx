@@ -4,13 +4,16 @@ import Terrain from './Terrain';
 import GrassField from './GrassField';
 import Avatar from './Avatar';
 import CameraRig from './CameraRig';
-import type { WorldConfig } from '../types/world';
+import BeaconGarden from './BeaconGarden';
+import type { WorldConfig, BeaconState } from '../types/world';
 
 export interface WorldSceneProps {
   config: WorldConfig;
+  beaconStates: Record<string, BeaconState>;
+  activeBeaconId: string | null;
 }
 
-export default function WorldScene({ config }: WorldSceneProps) {
+export default function WorldScene({ config, beaconStates, activeBeaconId }: WorldSceneProps) {
   const seed = config.terrainSeed
     .split('')
     .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
@@ -32,6 +35,7 @@ export default function WorldScene({ config }: WorldSceneProps) {
         />
         <Terrain size={160} segments={80} seed={seed} palette={config.palette} />
         <GrassField size={120} count={3000} seed={seed} tint="#4a7c59" />
+        <BeaconGarden beacons={config.beacons} states={beaconStates} activeBeaconId={activeBeaconId} />
         <Avatar speed={6} />
         <CameraRig />
       </Suspense>
