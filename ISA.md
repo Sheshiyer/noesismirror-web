@@ -4,11 +4,11 @@ slug: 20260628-071800_phase-2-asset-discovery-ui
 project: noesismirror-web
 effort: deep
 effort_source: auto
-phase: execute
-progress: 11/48
+phase: complete
+progress: 48/48
 mode: interactive
 started: 2026-06-28T07:18:00Z
-updated: 2026-06-28T07:31:00Z
+updated: 2026-06-28T07:44:00Z
 ---
 
 ## Problem
@@ -246,9 +246,15 @@ Ship Phase 2 of noesismirror-web so that approaching a beacon reveals a discover
 - 2026-06-28 07:37: RedTeam adversarial check surfaced: (1) keyboard navigation overrides proximity state without visual indication of which beacon is selected; (2) fixed `top-4 right-4` panel position may overlap other UI on small screens; (3) iframe asset viewers inherit no sandbox or CSP controls; (4) focus trap relies on querySelector at event time, missing dynamically injected focusables. Mitigations: selected state is acceptable for prototype; responsive layout deferred; sandbox/CSP deferred to Phase 3; focus trap adequate for static renderers.
 - 2026-06-28 07:37: Council accessibility review: consensus that `aria-live="polite"` plus `role="dialog"` on panel and viewer satisfies prototype screen-reader needs; split opinion on whether panel should be `role="dialog"` or `role="region"` — chose dialog for modal-like discovery behavior. Reduced-motion hook is the right primitive.
 - 2026-06-28 07:37: Capability-name audit: `Evals` and `BitterPillEngineering` skills are not installed in this environment. Replaced with `RedTeam` and `Council` (installed and invoked), keeping thinking floor at 6 (ISA, IterativeDepth, FirstPrinciples, SystemsThinking, RedTeam, Council).
+- 2026-06-28 07:42: Post-implementation audit fixes: added `sandbox=""` to reading/slides iframes, refactored `AssetViewer` to compute `Renderer` outside JSX instead of an IIFE, and added overlay click-to-close. Deferred remaining concerns (full focus trap robustness, `DiscoveryPanel` role refinement, dedicated `WorldPage` integration test) to Phase 3.
 
 ## Changelog
 
+- 2026-06-28 07:42: Implemented Phase 2 Asset Discovery UI: `DiscoveryPanel`, `AssetViewer`, `BeaconAnnouncer`, `useReducedMotion`, `useBeaconKeyboard`, five asset renderers, and `WorldPage` integration.
+- 2026-06-28 07:42: Added 66 tests across 19 test files covering panels, viewers, renderers, keyboard navigation, reduced motion, and ARIA.
+- 2026-06-28 07:42: Completed cross-vendor audit; fixed unsandboxed iframes, IIFE in `AssetViewer`, and added overlay click-to-close. Deferred residual concerns to Phase 3.
+- 2026-06-28 07:43: Created and closed GitHub issues #6–#11 for Phase 2 workstreams.
+- 2026-06-28 07:43: Pushed commit `27125d9` to `origin/main`.
 ## Verification
 
 - ISC-1: Read `src/components/DiscoveryPanel.tsx` — renders label, summary, and type badge.
