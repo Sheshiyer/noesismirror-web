@@ -1,6 +1,7 @@
 import { useParams } from 'react-router-dom';
 import { useWorldConfig } from '../hooks/useWorldConfig';
 import { useBeaconProximity } from '../hooks/useBeaconProximity';
+import WorldScene from '../world/WorldScene';
 
 export default function WorldPage() {
   const { personId } = useParams();
@@ -33,23 +34,26 @@ export default function WorldPage() {
   };
 
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-6 p-8">
-      <h1 className="text-3xl font-light tracking-wide">{config.personName}'s World</h1>
-      <div className="grid gap-4">
-        {config.beacons.map((beacon) => (
-          <div
-            key={beacon.id}
-            className="rounded-lg border border-white/10 bg-white/5 p-4"
-          >
-            <div className="flex items-center gap-2">
-              <h2 className="font-medium">{beacon.label}</h2>
-              <span className={`rounded px-2 py-0.5 text-xs ${stateBadge[states[beacon.id] ?? 'dormant']}`}>
-                {states[beacon.id] ?? 'dormant'}
-              </span>
+    <div className="relative h-full w-full">
+      <WorldScene config={config} />
+      <div className="pointer-events-none absolute left-4 top-4 z-10 max-w-xs rounded-lg border border-white/10 bg-black/40 p-4 backdrop-blur-sm">
+        <h1 className="mb-2 text-xl font-light tracking-wide">{config.personName}'s World</h1>
+        <div className="space-y-2">
+          {config.beacons.map((beacon) => (
+            <div
+              key={beacon.id}
+              className="rounded border border-white/10 bg-white/5 p-2"
+            >
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium">{beacon.label}</span>
+                <span className={`rounded px-1.5 py-0 text-[10px] uppercase ${stateBadge[states[beacon.id] ?? 'dormant']}`}>
+                  {states[beacon.id] ?? 'dormant'}
+                </span>
+              </div>
+              <p className="text-xs text-neutral-400">{beacon.summary}</p>
             </div>
-            <p className="text-sm text-neutral-400">{beacon.summary}</p>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </div>
   );
