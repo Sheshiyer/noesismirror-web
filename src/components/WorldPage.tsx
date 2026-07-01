@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useWorldConfig, AuthError } from '../hooks/useWorldConfig';
 import { useBeaconProximity } from '../hooks/useBeaconProximity';
@@ -39,14 +39,16 @@ export default function WorldPage() {
     [config, displayBeaconId]
   );
 
+  const openBeaconViewer = useCallback((beaconId: string) => {
+    setSelectedBeaconId(beaconId);
+    setViewerOpen(true);
+  }, []);
+
   useBeaconKeyboard({
     beacons: config?.beacons ?? [],
     activeBeaconId: displayBeaconId,
     onSelect: setSelectedBeaconId,
-    onOpen: (id) => {
-      setSelectedBeaconId(id);
-      setViewerOpen(true);
-    },
+    onOpen: openBeaconViewer,
     viewerOpen,
     onCloseViewer: () => setViewerOpen(false),
   });
@@ -76,7 +78,7 @@ export default function WorldPage() {
 
   return (
     <div className="relative h-screen w-screen overflow-hidden">
-      <App config={config} />
+      <App config={config} onBeaconClick={openBeaconViewer} />
       <BeaconAnnouncer activeBeacon={displayBeacon} />
       {displayBeacon && (
         <DiscoveryPanel
@@ -85,7 +87,7 @@ export default function WorldPage() {
           distance={distances[displayBeacon.id] ?? Infinity}
           reducedMotion={reducedMotion}
           personId={personId!}
-          onOpen={() => setViewerOpen(true)}
+          onOpen={() => openBeaconViewer(displayBeacon.id)}
         />
       )}
       {viewerOpen && displayBeacon && (

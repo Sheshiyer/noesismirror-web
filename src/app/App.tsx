@@ -41,9 +41,10 @@ preloadVATAssets('/vat/RoseLowPoly_meta.json');
 
 export interface AppProps {
   config?: WorldConfig;
+  onBeaconClick?: (beaconId: string) => void;
 }
 
-export default function App({ config }: AppProps) {
+export default function App({ config, onBeaconClick }: AppProps) {
     const beamScene = useMemo(() => new THREE.Scene(), []);
     const [dpr, setDpr] = useState(1.5);
     // TP2-025: Pause R3F render loop when tab is hidden
@@ -150,7 +151,7 @@ export default function App({ config }: AppProps) {
                 />
 
                 <BeamSceneContext.Provider value={beamScene}>
-                    <WorldController config={config} />
+                    <WorldController config={config} onBeaconClick={onBeaconClick} />
 
                     <Suspense fallback={null}>
                         <color attach="background" args={['#000000']} />

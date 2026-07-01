@@ -34,6 +34,7 @@ import type { WorldConfig } from '../types/world';
 
 export interface WorldControllerProps {
   config?: WorldConfig;
+  onBeaconClick?: (beaconId: string) => void;
 }
 
 const WORLD_CONTENT = {
@@ -64,7 +65,7 @@ const TERRAIN_PARAMS = {
     color: '#000000',
 };
 
-export function WorldController({ config }: WorldControllerProps) {
+export function WorldController({ config, onBeaconClick }: WorldControllerProps) {
     const setActiveTargets = useGameStore((state) => state.setActiveTargets);
     const setComponentReady = useGameStore((state) => state.setComponentReady);
 
@@ -175,7 +176,7 @@ export function WorldController({ config }: WorldControllerProps) {
 
             {config && (
                 <AsyncCompile id="beacons" onReady={setComponentReady} debug={debugMode}>
-                    <BeaconGarden config={config} />
+                    <BeaconGarden config={config} onBeaconClick={onBeaconClick} />
                 </AsyncCompile>
             )}
         </Suspense>

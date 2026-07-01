@@ -7,6 +7,8 @@ const beacons: Beacon[] = [
   { id: 'a', label: 'A', summary: '', type: 'reading', position: { x: 0, z: 0 }, assetUrl: '' },
   { id: 'b', label: 'B', summary: '', type: 'audio', position: { x: 1, z: 0 }, assetUrl: '' },
   { id: 'c', label: 'C', summary: '', type: 'video', position: { x: 2, z: 0 }, assetUrl: '' },
+  { id: 'd', label: 'D', summary: '', type: 'slides', position: { x: 3, z: 0 }, assetUrl: '' },
+  { id: 'e', label: 'E', summary: '', type: 'study', position: { x: 4, z: 0 }, assetUrl: '' },
 ];
 
 function dispatchKey(key: string, shiftKey = false) {
@@ -43,7 +45,7 @@ describe('useBeaconKeyboard', () => {
       })
     );
     dispatchKey('ArrowLeft');
-    expect(onSelect).toHaveBeenCalledWith('c');
+    expect(onSelect).toHaveBeenCalledWith('e');
   });
 
   it('opens viewer with Enter', () => {
@@ -61,6 +63,26 @@ describe('useBeaconKeyboard', () => {
     dispatchKey('Enter');
     expect(onOpen).toHaveBeenCalledWith('b');
   });
+
+  for (const beacon of beacons) {
+    it(`opens ${beacon.type} beacons with the G trigger`, () => {
+      const onOpen = vi.fn();
+      renderHook(() =>
+        useBeaconKeyboard({
+          beacons,
+          activeBeaconId: beacon.id,
+          onSelect: vi.fn(),
+          onOpen,
+          viewerOpen: false,
+          onCloseViewer: vi.fn(),
+        })
+      );
+
+      dispatchKey('g');
+
+      expect(onOpen).toHaveBeenCalledWith(beacon.id);
+    });
+  }
 
   it('closes viewer with Escape when open', () => {
     const onCloseViewer = vi.fn();
