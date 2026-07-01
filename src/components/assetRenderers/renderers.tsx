@@ -1,9 +1,11 @@
 import type { FC, CSSProperties } from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { marked } from 'marked';
 import type { BeaconRendererProps } from './types';
 import { buildAssetUrl } from '../../config';
 import { FieldSurface } from '../hud/FieldHudChrome';
+
+const MindMapFlowViewer = lazy(() => import('./MindMapFlowViewer'));
 
 const isMarkdownUrl = (url: string): boolean => /\.md(\?|$)/i.test(url);
 const isJsonUrl = (url: string): boolean => /\.json(\?|$)/i.test(url);
@@ -685,14 +687,9 @@ export const StudyViewer: FC<BeaconRendererProps> = ({ beacon }) => {
 
   if (json) {
     return (
-      <FieldSurface className="p-6">
-        <p className="mb-3 font-mono text-xs uppercase tracking-[0.24em] text-noesis-parchment/60">
-          Interactive view coming soon &mdash; raw data shown below
-        </p>
-        <pre className="overflow-auto border border-noesis-gold/20 bg-noesis-void p-4 font-mono text-xs text-noesis-parchment/80">
-          {JSON.stringify(data, null, 2)}
-        </pre>
-      </FieldSurface>
+      <Suspense fallback={<LoadingSigil />}>
+        <MindMapFlowViewer data={data} title={beacon.label} />
+      </Suspense>
     );
   }
 
