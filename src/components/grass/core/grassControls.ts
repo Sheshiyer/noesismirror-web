@@ -1,8 +1,8 @@
-import { TIP_COLOR_PRESETS } from './config'
+import { LOKA_WORLD_SKIN } from '../../../worldSkin/lokaSkin'
 
 export const GRASS_CONTROL_DEFAULTS = {
-  bladeHeightMin: 0.4,
-  bladeHeightMax: 0.8,
+  bladeHeightMin: LOKA_WORLD_SKIN.grass.bladeHeightMin,
+  bladeHeightMax: LOKA_WORLD_SKIN.grass.bladeHeightMax,
   bladeWidthMin: 0.01,
   bladeWidthMax: 0.05,
   bendAmountMin: 0.2,
@@ -16,8 +16,8 @@ export const GRASS_CONTROL_DEFAULTS = {
   centerYaw: 0.1,
   bladeYaw: 1.2,
   clumpYaw: 2.7,
-  tipColor: TIP_COLOR_PRESETS[0],
-  baseColor: '#000000',
+  tipColor: LOKA_WORLD_SKIN.grass.tipColor,
+  baseColor: LOKA_WORLD_SKIN.grass.baseColor,
   bladeSeedRange: { x: 0.95, y: 1.03 },
   clumpSeedRange: { x: 0.9, y: 1.1 },
   aoPower: 5,
@@ -26,9 +26,9 @@ export const GRASS_CONTROL_DEFAULTS = {
   rimSoft: 0.03,
   windDirX: 1,
   windDirZ: 0,
-  windSpeed: 0.35,
-  windStrength: 4.5,
-  windScale: 0.1,
+  windSpeed: LOKA_WORLD_SKIN.grass.windSpeed,
+  windStrength: LOKA_WORLD_SKIN.grass.windStrength,
+  windScale: LOKA_WORLD_SKIN.grass.windScale,
   windFacing: 1,
   swayFreqMin: 0.4,
   swayFreqMax: 1.5,
@@ -40,9 +40,9 @@ export const GRASS_CONTROL_DEFAULTS = {
   flattenAmount: 0.05,
   lodNoiseScale: 0.1,
   cullOffset: 2,
-  roughness: 0.35,
-  metalness: 0.5,
-  emissive: '#61ffef',
+  roughness: LOKA_WORLD_SKIN.grass.roughness,
+  metalness: LOKA_WORLD_SKIN.grass.metalness,
+  emissive: LOKA_WORLD_SKIN.grass.emissive,
   envMapIntensity: 0.5,
 }
 

@@ -21,13 +21,16 @@ import { DEFAULT_GRASS_AREA_SIZE } from './grass/core/config'
 import { getTerrainHeight } from '../core/shaders/terrainHelpers'
 import { uTerrainAmp, uTerrainFreq, uTerrainSeed, uTerrainColor } from '../core/shaders/uniforms'
 import { useGridSnapping } from '../core/utils/gridSnapping'
+import { LOKA_WORLD_SKIN, hexToRgbUnit } from '../worldSkin/lokaSkin'
 
-// TP2-002 Brand palette for terrain base color.
-//   Parchment desaturated (#A89E88) is the dominant tone — replaces the
-//   previous near-black/blue. Coherence-Emerald (#10B5A7) is sprinkled in
-//   via a cheap hash speckle to suggest moss/coherent threads.
-const PARCHMENT = vec3(0xA8 / 255, 0x9E / 255, 0x88 / 255)
-const EMERALD = vec3(0x10 / 255, 0xB5 / 255, 0xA7 / 255)
+const [terrainR, terrainG, terrainB] = hexToRgbUnit(LOKA_WORLD_SKIN.terrain.base)
+const [mossR, mossG, mossB] = hexToRgbUnit(LOKA_WORLD_SKIN.terrain.moss)
+const [substrateR, substrateG, substrateB] = hexToRgbUnit(LOKA_WORLD_SKIN.terrain.substrate)
+const [glintR, glintG, glintB] = hexToRgbUnit(LOKA_WORLD_SKIN.terrain.substrateGlint)
+const PARCHMENT = vec3(terrainR, terrainG, terrainB)
+const EMERALD = vec3(mossR, mossG, mossB)
+const SUBSTRATE = vec3(substrateR, substrateG, substrateB)
+const GOLD_GLINT = vec3(glintR, glintG, glintB)
 
 
 export function Terrain({
@@ -61,19 +64,26 @@ export function Terrain({
         const mat = new THREE.MeshBasicNodeMaterial()
         mat.side = THREE.DoubleSide
 
-        // TP2-002: Parchment base with sparse emerald speckle.
+        // Parchment field with sparse emerald coherence and darker substrate
+        // bands. This hints at lower-loka depth without changing terrain assets.
         //   - Hash on world XZ gives a stable per-fragment pseudo-random.
-        //   - smoothstep gates ~5% of fragments to receive emerald tint.
+        //   - smoothstep gates sparse fragments to receive emerald/gold tint.
         //   - uTerrainColor defaults to black and is mixed in additively, so
         //     a non-black value in the debug panel still shifts the look.
         mat.colorNode = Fn(() => {
             const worldXZ = modelWorldMatrix.mul(vec4(positionLocal, float(1.0))).xz
             // Classic 2D hash (Brian Sharpe / GPU Gems style).
             const hash = fract(sin(dot(worldXZ, vec2(12.9898, 78.233))).mul(43758.5453))
-            const speckle = smoothstep(float(0.95), float(0.985), hash)
-            const base = mix(PARCHMENT, EMERALD, speckle.mul(0.45))
+            const glintHash = fract(sin(dot(worldXZ, vec2(39.346, 11.135))).mul(17231.1324))
+            const stratumWave = sin(dot(worldXZ, vec2(0.18, 0.11))).mul(0.5).add(0.5)
+            const stratum = smoothstep(float(0.68), float(0.74), stratumWave).mul(float(0.12))
+            const speckle = smoothstep(float(LOKA_WORLD_SKIN.terrain.speckleStart), float(LOKA_WORLD_SKIN.terrain.speckleEnd), hash)
+            const glint = speckle.mul(smoothstep(float(0.985), float(0.997), glintHash))
+            const base = mix(PARCHMENT, SUBSTRATE, stratum)
+            const coherent = mix(base, EMERALD, speckle.mul(float(LOKA_WORLD_SKIN.terrain.speckleMix)))
+            const lit = mix(coherent, GOLD_GLINT, glint.mul(float(0.35)))
             // uTerrainColor defaults to (0,0,0).
-            const tinted = base.add(uTerrainColor)
+            const tinted = lit.add(uTerrainColor)
             return vec4(tinted, float(1.0))
         })()
         mat.alphaTest = 0.5
@@ -105,7 +115,7 @@ export function Terrain({
             {/* TP2-006: Sacred-Gold spawn marker ring at origin */}
             <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
                 <ringGeometry args={[1.4, 1.5, 64]} />
-                <meshBasicMaterial color="#C5A017" transparent opacity={0.5} side={THREE.DoubleSide} />
+                <meshBasicMaterial color={LOKA_WORLD_SKIN.terrain.spawnRing} transparent opacity={0.5} side={THREE.DoubleSide} />
             </mesh>
         </group>
     )

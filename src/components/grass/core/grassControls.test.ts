@@ -1,0 +1,15 @@
+import { describe, expect, it } from 'vitest';
+import { LOKA_WORLD_SKIN } from '../../../worldSkin/lokaSkin';
+import { createGrassControls } from './grassControls';
+
+describe('grass controls', () => {
+  it('uses loka skin defaults for grass color and wind', () => {
+    const controls = createGrassControls();
+
+    expect(controls.baseColor).toBe(LOKA_WORLD_SKIN.grass.baseColor);
+    expect(controls.tipColor).toBe(LOKA_WORLD_SKIN.grass.tipColor);
+    expect(controls.emissive).toBe(LOKA_WORLD_SKIN.grass.emissive);
+    expect(controls.windSpeed).toBe(LOKA_WORLD_SKIN.grass.windSpeed);
+    expect(controls.windStrength).toBe(LOKA_WORLD_SKIN.grass.windStrength);
+  });
+});
