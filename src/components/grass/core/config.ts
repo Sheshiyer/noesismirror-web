@@ -5,7 +5,7 @@ import { struct } from 'three/tsl'
 import { instancedArray, storage } from 'three/tsl'
 import * as THREE from 'three/webgpu'
 
-export const DEFAULT_BLADES_PER_AXIS = 1024;
+export const DEFAULT_BLADES_PER_AXIS = 768;
 export const DEFAULT_GRASS_AREA_SIZE = 80;
 /** Number of blade spacings per grid snap step. gridCellSize = BLADE_SPACING * this. */
 export const DEFAULT_BLADE_STEPS_PER_CELL = 1;
@@ -27,7 +27,7 @@ export const DEFAULT_LOD_SEGMENTS_CONFIG = [
   {
     segments: 2,
     minDistance: 20,
-    maxDistance: Infinity,
+    maxDistance: 72,
     debugColor: [0, 0, 1] as [number, number, number],
   },
 ] as const

@@ -508,12 +508,11 @@ export default function Onboarding() {
         </div>
       )}
 
-      {/* Fix C — returning-user welcome chip moved to top-right (was top-center
-          where it collided with the compass at top-16 and the field label).
-          Per bento module 5: peripheral chip register, Satoshi (font-sans). */}
+      {/* Returning-user chip owns a second-row center lane so it does not collide
+          with the top-right session controls or action rail. */}
       {returningChip && (
         <div
-          className="pointer-events-none fixed top-6 right-6 z-[60] border border-noesis-gold/40 bg-noesis-void/70 px-3 py-2 font-sans text-[10px] uppercase tracking-[0.3em] text-noesis-parchment/80"
+          className="pointer-events-none fixed top-20 left-1/2 z-[60] max-w-[min(36rem,calc(100vw-3rem))] -translate-x-1/2 border border-noesis-gold/40 bg-noesis-void/70 px-3 py-2 text-center font-sans text-[10px] uppercase tracking-[0.3em] text-noesis-parchment/80"
           role="status"
           aria-live="polite"
         >

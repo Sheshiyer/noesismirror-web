@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { recordClientDiagnostic } from '../observability/clientDiagnostics';
+import FieldStatusScreen from './FieldStatusScreen';
 
 interface AppErrorBoundaryProps {
   children: ReactNode;
@@ -27,17 +28,11 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
   render() {
     if (this.state.error) {
       return (
-        <div className="home-container">
-          <div className="brand-sigil-container">
-            <img src="/brand-logo.svg" alt="Tryambakam Noesis" className="brand-sigil" />
-          </div>
-          <div className="title" style={{ color: 'var(--noesis-terracotta)' }}>
-            FIELD INTERRUPTED
-          </div>
-          <p className="auth-message">
-            The field hit a runtime fault. The diagnostic trace has been sent.
-          </p>
-        </div>
+        <FieldStatusScreen
+          title="FIELD INTERRUPTED"
+          message="The diagnostic trace has been sent"
+          tone="error"
+        />
       );
     }
 

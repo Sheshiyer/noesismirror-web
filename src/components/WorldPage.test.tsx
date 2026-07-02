@@ -176,7 +176,7 @@ const worldConfig: WorldConfig = {
 };
 
 function renderWorldPage() {
-  render(
+  return render(
     <MemoryRouter initialEntries={['/p/harshita']}>
       <Routes>
         <Route path="/p/:personId" element={<WorldPage />} />
@@ -206,4 +206,38 @@ describe('WorldPage beacon triggers', () => {
       );
     },
   );
+});
+
+describe('WorldPage field status screens', () => {
+  it('renders loading through the current field status surface', () => {
+    vi.mocked(useWorldConfig).mockReturnValue({
+      config: null,
+      loading: true,
+      error: null,
+    });
+
+    const { container } = renderWorldPage();
+
+    const status = screen.getByRole('status', { name: /entering field/i });
+    expect(status).toHaveTextContent('ENTERING FIELD');
+    expect(status).toHaveClass('bg-noesis-void');
+    expect(status).not.toHaveClass('home-container');
+    expect(container.querySelector('.home-container')).not.toBeInTheDocument();
+  });
+
+  it('renders field errors through the current field status surface', () => {
+    vi.mocked(useWorldConfig).mockReturnValue({
+      config: null,
+      loading: false,
+      error: new Error('World config unavailable'),
+    });
+
+    const { container } = renderWorldPage();
+
+    const alert = screen.getByRole('alert', { name: /field unavailable/i });
+    expect(alert).toHaveTextContent('FIELD UNAVAILABLE');
+    expect(alert).toHaveTextContent('World config unavailable');
+    expect(alert).toHaveClass('bg-noesis-void');
+    expect(container.querySelector('.home-container')).not.toBeInTheDocument();
+  });
 });

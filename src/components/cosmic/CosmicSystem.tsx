@@ -7,23 +7,11 @@ import { CosmicBeams, CosmicBeamsRef } from './CosmicBeams';
 import { BeamAudio } from './BeamAudio';
 import { gameEvents } from '../../core/events';
 import { useShortcut } from '@core/hooks/useShortcut';
-
-const WAVE_PARAMS = {
-  radiusMin: 5.0,
-  radiusMax: 10.0,
-  lifetimeMin: 3.0,
-  lifetimeMax: 5.0,
-  donutMinRadius: 5.0,
-  donutMaxRadius: 15.0,
-  autoSpawn: true,
-  minSpawnInterval: 2.0,
-  maxSpawnInterval: 5.0,
-  speedThreshold: 0.1,
-};
+import { DEFAULT_WAVE_PARAMS } from './config';
 
 export function CosmicSystem() {
   const beamsRef = useRef<CosmicBeamsRef>(null);
-  const waveParams = WAVE_PARAMS;
+  const waveParams = DEFAULT_WAVE_PARAMS;
 
   useCosmicWaves({ waveParams });
 

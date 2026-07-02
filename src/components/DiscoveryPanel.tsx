@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import CloseIcon from '@mui/icons-material/Close';
 import type { Beacon, BeaconState, BeaconType } from '../types/world';
 import { ACTIVE_DISTANCE, APPROACH_DISTANCE } from '../hooks/useBeaconProximity';
 import { useVisitedStore } from '../core/store/visitedStore';
@@ -15,6 +16,8 @@ export interface DiscoveryPanelProps {
   personId?: string;
   /** TP5-015 — optional click handler. WorldPage wires viewer-open through this. */
   onOpen?: () => void;
+  /** Optional dismiss handler for the active G interaction panel. */
+  onDismiss?: () => void;
 }
 
 // TP5-005 — asset-type glyphs. Unicode v1; brand-aligned shapes.
@@ -125,6 +128,7 @@ export default function DiscoveryPanel({
   reducedMotion,
   personId,
   onOpen,
+  onDismiss,
 }: DiscoveryPanelProps) {
   // TP5-001 — gate the entry transition on a second-frame state mirror so the
   // browser sees an initial "before" frame before swapping in the active class.
@@ -266,15 +270,32 @@ export default function DiscoveryPanel({
           {liveMessage}
         </span>
 
-        {/* TP5-008 — visited indicator (top-right) */}
-        {visited && (
-          <span
-            className="absolute top-2 right-2 font-display text-noesis-gold text-sm leading-none"
-            aria-label="visited"
-            title="visited"
-          >
-            ◆
-          </span>
+        {(visited || (isActive && onDismiss)) && (
+          <div className="absolute top-2 right-2 flex items-center gap-2">
+            {/* TP5-008 — visited indicator (top-right) */}
+            {visited && (
+              <span
+                className="font-display text-noesis-gold text-sm leading-none"
+                aria-label="visited"
+                title="visited"
+              >
+                ◆
+              </span>
+            )}
+            {isActive && onDismiss && (
+              <button
+                type="button"
+                className={`grid h-8 w-8 place-items-center rounded-md border border-noesis-gold/40 bg-noesis-void/80 text-noesis-parchment/70 hover:border-noesis-gold/80 hover:text-noesis-gold focus:outline-none focus-visible:ring-2 focus-visible:ring-noesis-gold/60 ${transition}`}
+                aria-label={`Close ${beacon.label} discovery panel`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onDismiss();
+                }}
+              >
+                <CloseIcon fontSize="small" />
+              </button>
+            )}
+          </div>
         )}
 
         {/* Type chip + glyph + order */}

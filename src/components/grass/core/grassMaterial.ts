@@ -79,9 +79,6 @@ export function createGrassMaterial(
   const vBladeSeed = varying(float(0.0));
   const vCrackleNoise = varying(float(0.0));
 
-  const near = 15;
-  const far = 30;
-
   const material = new THREE.MeshStandardNodeMaterial();
   material.side = THREE.DoubleSide;
 
@@ -249,7 +246,9 @@ export function createGrassMaterial(
     vCrackleNoise.assign(mx_noise_float(movingNoisePos));
     vGeoNormal.assign(normalRotated);
     vHeight.assign(t);
-    vDistFade.assign(smoothstep(float(near), float(far), dist));
+    const distanceDesaturateStart = uniforms.uDistanceDesaturateStart ?? float(18);
+    const distanceDesaturateEnd = uniforms.uDistanceDesaturateEnd ?? float(56);
+    vDistFade.assign(smoothstep(distanceDesaturateStart, distanceDesaturateEnd, dist));
     vWorldPos.assign(worldPosFinal);
     vSide.assign(sideRotated);
     vClumpSeed.assign(clumpSeed01);
@@ -314,8 +313,8 @@ export function createGrassMaterial(
     finalColor = finalColor.mul(calculateAO());
 
     // Distance-based Shading Simplification
-    const grayValue = dot(finalColor, vec3(float(0.333)));
-    const distFadeFactor = vDistFade.mul(float(0.35));
+    const grayValue = dot(finalColor, vec3(float(0.333))).mul(float(0.72));
+    const distFadeFactor = vDistFade.mul(float(0.72));
     finalColor = finalColor
       .mul(oneMinus(distFadeFactor))
       .add(vec3(grayValue).mul(distFadeFactor));

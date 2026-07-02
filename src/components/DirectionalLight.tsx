@@ -1,13 +1,7 @@
 import { useRef, useMemo, useEffect } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-
-const DIRECTIONAL_LIGHT_CONFIG = {
-    rotationSpeed: 0.5,
-    color: '#ffffff',
-    intensity: 2.0,
-    debug: false,
-};
+import { DIRECTIONAL_LIGHT_CONFIG } from './DirectionalLight.config'
 
 export function DirectionalLight() {
     const directionalLightRef = useRef<THREE.DirectionalLight>(null)
@@ -72,6 +66,10 @@ export function DirectionalLight() {
     })
 
     return (
-        <directionalLight ref={directionalLightRef} position={basePosition.toArray()} intensity={1.0} />
+        <directionalLight
+            ref={directionalLightRef}
+            position={basePosition.toArray()}
+            intensity={intensity}
+        />
     )
 }

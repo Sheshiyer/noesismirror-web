@@ -11,5 +11,8 @@ describe('grass controls', () => {
     expect(controls.emissive).toBe(LOKA_WORLD_SKIN.grass.emissive);
     expect(controls.windSpeed).toBe(LOKA_WORLD_SKIN.grass.windSpeed);
     expect(controls.windStrength).toBe(LOKA_WORLD_SKIN.grass.windStrength);
+    expect(controls.bladeHeightMax).toBeLessThan(0.5);
+    expect(controls.windDistanceStart).toBe(LOKA_WORLD_SKIN.grass.distanceDesaturateStart);
+    expect(controls.windDistanceEnd).toBe(LOKA_WORLD_SKIN.grass.distanceDesaturateEnd);
   });
 });

@@ -5,17 +5,21 @@ import * as THREE from 'three/webgpu';
 import { uniform, instancedBufferAttribute, Fn, uv, vec3, float, length, smoothstep, mx_hsvtorgb, mx_rgbtohsv, fract, sin, PI2, vec4 } from 'three/tsl';
 import { CameraMode, useGameStore } from '../../core/store/gameStore';
 import { uTime } from '../../core/shaders/uniforms';
+import { LOKA_WORLD_SKIN } from '../../worldSkin/lokaSkin';
 
 interface StarsProps {
   count?: number;
   radius?: number;
   speed?: number;
   axis?: [number, number, number];
+  color?: string;
 }
+
+const DEFAULT_STAR_COLOR = LOKA_WORLD_SKIN.sky.star;
 
 const STAR_CONFIG = {
   scale: 0.5,
-  baseColor: '#bbd0f5',
+  baseColor: DEFAULT_STAR_COLOR,
   hueVariation: 0.1,
   rim: 0.95,
   speed: 4,
@@ -26,6 +30,7 @@ export function Stars({
   radius = 190,
   speed = 2,
   axis = [0.2, 1, 0],
+  color = DEFAULT_STAR_COLOR,
 }: StarsProps) {
   const { camera } = useThree();
   const groupRef = useRef<THREE.Group>(null);
@@ -124,6 +129,10 @@ export function Stars({
   useEffect(() => {
     uniforms.uIntensity.value =  cameraMode === CameraMode.FPV ? 10 : 1
   }, [cameraMode])
+
+  useEffect(() => {
+    uniforms.uColor.value.set(color)
+  }, [color, uniforms])
 
   useFrame(({ clock }) => {
     if (groupRef.current) {

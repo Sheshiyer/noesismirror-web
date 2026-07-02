@@ -23,6 +23,7 @@ import { KTX2Preloader } from "@core";
 import { ROSE_TEXTURES } from "../components/Rose/core/config";
 import { BODY_TEXTURE_PATHS, DETAIL_TEXTURE_PATHS, MODEL_PATHS } from '../components/character/config';
 import type { WorldConfig } from "../types/world";
+import { LOKA_WORLD_SKIN } from "../worldSkin/lokaSkin";
 
 
 useLoader.preload(AudioLoader,
@@ -117,14 +118,14 @@ export default function App({ config, onBeaconClick }: AppProps) {
                         antialias: quality !== 'low',
                         alpha: true,
                     });
-                    renderer.setClearColor('#000000');
+                    renderer.setClearColor(LOKA_WORLD_SKIN.sky.clear);
                     renderer.autoClear = true;
                     // TP2-013: ACES Filmic tone mapping for cinematic falloff.
                     //   Replaces the default (Reinhard-like) curve so Sacred-
                     //   Gold highlights and Coherence-Emerald glows don't
-                    //   clip to white. Exposure 1.1 lifts midtones slightly.
+                    //   clip to white. Exposure stays in the central world skin.
                     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-                    renderer.toneMappingExposure = 1.1;
+                    renderer.toneMappingExposure = LOKA_WORLD_SKIN.lighting.toneExposure;
                     // renderer.inspector = new Inspector();
                     renderer.sortObjects = false;
 
@@ -154,19 +155,27 @@ export default function App({ config, onBeaconClick }: AppProps) {
                     <WorldController config={config} onBeaconClick={onBeaconClick} />
 
                     <Suspense fallback={null}>
-                        <color attach="background" args={['#000000']} />
+                        <color attach="background" args={[LOKA_WORLD_SKIN.sky.clear]} />
                         {/* TP2-003/009/012: Void-Black distance fog.
-                             Linear falloff from 30 to 110 world units fades
-                             the field boundary into darkness and merges with
-                             the horizon halo. Chosen linear over exp2 so the
-                             ~90u halo ring sits squarely inside the fade. */}
-                        <fog attach="fog" args={['#070B1D', 30, 110]} />
+                             The world-skin token keeps grass, starmap, and
+                             beacon glow in the same breath-atmosphere register. */}
+                        <fog
+                            attach="fog"
+                            args={[
+                                LOKA_WORLD_SKIN.lighting.fogColor,
+                                LOKA_WORLD_SKIN.lighting.fogNear,
+                                LOKA_WORLD_SKIN.lighting.fogFar,
+                            ]}
+                        />
                         <CameraViewControl />
                         <HDREnvironment
                             files="/textures/potsdamer_platz_1k_nb.hdr"
-                            intensity={0.5}
+                            intensity={LOKA_WORLD_SKIN.lighting.hdrIntensity}
                         />
-                        <ambientLight intensity={0.3} color="#0E1428" />
+                        <ambientLight
+                            intensity={LOKA_WORLD_SKIN.lighting.ambientIntensity}
+                            color={LOKA_WORLD_SKIN.lighting.fogColor}
+                        />
                         <DirectionalLight />
                         {/* TP2-005: North star above spawn */}
                         <NorthStar />

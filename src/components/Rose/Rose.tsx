@@ -10,6 +10,7 @@ import { DEFAULT_ROSE_LOD_CONFIG } from "./core/config";
 import type { RoseLODConfig } from "./core/config";
 
 import { gameEvents } from "../../core/events";
+import { LOKA_WORLD_SKIN } from "../../worldSkin/lokaSkin";
 
 export default function Rose({ 
     count, 
@@ -38,8 +39,9 @@ export default function Rose({
         // pre-computed hue-shift delta. 200ms-tau smoothing so transitions
         // are sub-second but visible. Reads from gameStore via getState to
         // avoid re-subscribing every frame.
-        const target = useGameStore.getState().currentBeaconHueShift
-        const lerp = 1 - Math.exp(-delta / 0.2)
+        const store = useGameStore.getState()
+        const target = store.currentWorldColorRegister?.hueShift ?? store.currentBeaconHueShift
+        const lerp = 1 - Math.exp(-delta / LOKA_WORLD_SKIN.rose.transitionSeconds)
         const u = uniforms.mat.uHueShift
         if (u) u.value += (target - u.value) * lerp
     })

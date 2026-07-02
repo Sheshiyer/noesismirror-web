@@ -10,22 +10,15 @@ import { useGameStore } from '../core/store/gameStore';
 // brand-aligned BeaconMaterial. Replaces the placeholder TypeShape inside
 // the existing AOE shell + ring stack.
 import { BeaconArtifact } from './beacon/BeaconArtifact';
-import { resolveSectionId, getBeaconColorHex } from './beacon/sectionColors';
+import { getBeaconColor, resolveSectionId, getBeaconColorHex } from './beacon/sectionColors';
+import { LOKA_WORLD_SKIN } from '../worldSkin/lokaSkin';
 
 export type BeaconMarkerState = 'dormant' | 'approachable' | 'active';
 
 const COLORS: Record<BeaconMarkerState, THREE.Color> = {
-  active: new THREE.Color('#34d399'),
-  approachable: new THREE.Color('#facc15'),
-  dormant: new THREE.Color('#64748b'),
-};
-
-const TYPE_COLORS: Record<string, THREE.Color> = {
-  study: new THREE.Color('#60a5fa'),
-  reading: new THREE.Color('#f59e0b'),
-  audio: new THREE.Color('#a78bfa'),
-  video: new THREE.Color('#f472b6'),
-  slides: new THREE.Color('#34d399'),
+  active: new THREE.Color(LOKA_WORLD_SKIN.beacon.visited),
+  approachable: new THREE.Color(LOKA_WORLD_SKIN.beacon.aoeOuter),
+  dormant: new THREE.Color(LOKA_WORLD_SKIN.beacon.inactive),
 };
 
 // TP3-002 — per-state emissive intensity targets driving the crystal shell.
@@ -47,7 +40,7 @@ const PROXIMITY_SCALE: Record<BeaconMarkerState, number> = {
 const LERP_TAU = 0.2; // seconds
 
 // TP3-003 — Sacred-Gold visited ring (brand token #C5A017).
-const VISITED_RING_COLOR = new THREE.Color('#C5A017');
+const VISITED_RING_COLOR = new THREE.Color(LOKA_WORLD_SKIN.beacon.visited);
 
 // Shader-based AOE indicator: a 12m-diameter disc (matching APPROACH_DISTANCE=6
 // radius) with radial falloff, a soft inner glow, and a sharp ring at the
@@ -156,8 +149,8 @@ export function Beacon({ beacon, state, distance = Infinity, personId, onClick }
         uTime: { value: 0 },
         uActiveRatio: { value: ACTIVE_DISTANCE_LOCAL / APPROACH_DISTANCE },
         uState: { value: state === 'active' ? 1.0 : state === 'approachable' ? 0.5 : 0.0 },
-        uEmerald: { value: new THREE.Color('#10B5A7') },
-        uGold: { value: new THREE.Color('#C5A017') },
+        uEmerald: { value: new THREE.Color(LOKA_WORLD_SKIN.beacon.aoeInner) },
+        uGold: { value: new THREE.Color(LOKA_WORLD_SKIN.beacon.aoeOuter) },
       },
       transparent: true,
       depthWrite: false,
@@ -322,7 +315,7 @@ export function Beacon({ beacon, state, distance = Infinity, personId, onClick }
     prevStateRef.current = state;
   });
 
-  const typeColor = useMemo(() => TYPE_COLORS[beacon.type] ?? new THREE.Color('#94a3b8'), [beacon.type]);
+  const ringColor = useMemo(() => getBeaconColor(beacon.id, beacon.order), [beacon.id, beacon.order]);
   const label = useMemo(() => {
     const order = beacon.order ? `${beacon.order}. ` : '';
     return `${order}${beacon.label}`;
@@ -382,7 +375,7 @@ export function Beacon({ beacon, state, distance = Infinity, personId, onClick }
         <group ref={ringRef}>
           <mesh rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[1.0, 0.015, 8, 48]} />
-            <meshBasicMaterial color={typeColor} transparent opacity={state === 'dormant' ? 0.15 : 0.55} />
+            <meshBasicMaterial color={ringColor} transparent opacity={state === 'dormant' ? 0.12 : 0.45} />
           </mesh>
         </group>
 

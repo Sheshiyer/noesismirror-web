@@ -138,18 +138,18 @@ export type WorldColorRegister = {
 
 export const LOKA_WORLD_SKIN = {
   grass: {
-    bladeHeightMin: 0.42,
-    bladeHeightMax: 0.82,
+    bladeHeightMin: 0.18,
+    bladeHeightMax: 0.46,
     baseColor: BRAND_PALETTE.voidBlack,
-    tipColor: BRAND_PALETTE.coherenceEmerald,
-    emissive: BRAND_PALETTE.coherenceEmerald,
-    roughness: 0.42,
-    metalness: 0.32,
+    tipColor: '#0E6F68',
+    emissive: '#0A3F3D',
+    roughness: 0.56,
+    metalness: 0.18,
     windSpeed: 0.29,
-    windStrength: 4.1,
+    windStrength: 2.2,
     windScale: 0.12,
-    distanceDesaturateStart: 42,
-    distanceDesaturateEnd: 110,
+    distanceDesaturateStart: 18,
+    distanceDesaturateEnd: 56,
   },
   terrain: {
     base: BRAND_PALETTE.terrainParchment,
@@ -235,10 +235,12 @@ function hueFromHex(hex: string): number {
 
   if (delta === 0) return 0;
 
-  let hue = 0;
-  if (max === r) hue = ((g - b) / delta) % 6;
-  else if (max === g) hue = (b - r) / delta + 2;
-  else hue = (r - g) / delta + 4;
+  const hue =
+    max === r
+      ? ((g - b) / delta) % 6
+      : max === g
+        ? (b - r) / delta + 2
+        : (r - g) / delta + 4;
 
   return ((hue / 6) + 1) % 1;
 }

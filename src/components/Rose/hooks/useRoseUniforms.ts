@@ -1,30 +1,31 @@
 import { useMemo, useEffect } from "react";
 import { uniform, vec2, vec3 } from "three/tsl";
 import * as THREE from "three/webgpu";
+import { LOKA_WORLD_SKIN } from "../../../worldSkin/lokaSkin";
 
 const ROSE_CONFIG = {
-  green: "#325825",
-  green2: "#699555",
+  green: LOKA_WORLD_SKIN.rose.stemBase,
+  green2: LOKA_WORLD_SKIN.rose.stemTip,
   scaleMin: 8,
   scaleMax: 20,
   normalScale: 5,
   hueShift: 0.5,
   hueRandomness: 0.1,
   noiseScale: { x: 1, y: 100 },
-  emissiveColor: "#ffffff",
+  emissiveColor: LOKA_WORLD_SKIN.rose.emissive,
   emissiveIntensity: 0.4,
   fresnelPower: 4.2,
-  fresnelIntensity: 0.2,
+  fresnelIntensity: LOKA_WORLD_SKIN.rose.fresnel,
   metalness: 0,
   roughness: 0.7,
   delayMin: 0,
   delayMax: 0,
-  growMin: 2,
-  growMax: 5,
+  growMin: LOKA_WORLD_SKIN.rose.transitionSeconds,
+  growMax: LOKA_WORLD_SKIN.rose.transitionSeconds * 5,
   keepMin: 2,
   keepMax: 5,
-  dieMin: 2,
-  dieMax: 5,
+  dieMin: LOKA_WORLD_SKIN.rose.transitionSeconds,
+  dieMax: LOKA_WORLD_SKIN.rose.transitionSeconds * 5,
 };
 
 export function useRoseUniforms() {

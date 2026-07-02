@@ -11,6 +11,10 @@ export interface UseBeaconKeyboardOptions {
   onCloseViewer: () => void;
 }
 
+function isGKey(event: KeyboardEvent) {
+  return event.key === 'g' || event.key === 'G';
+}
+
 export function useBeaconKeyboard({
   beacons,
   activeBeaconId,
@@ -21,10 +25,20 @@ export function useBeaconKeyboard({
 }: UseBeaconKeyboardOptions): null {
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
+      const gKey = isGKey(event);
+
       if (viewerOpen) {
-        if (event.key === 'Escape' || event.key === 'g' || event.key === 'G') {
+        if (event.key === 'Escape') {
           event.preventDefault();
           onCloseViewer();
+          return;
+        }
+
+        if (gKey) {
+          event.preventDefault();
+          if (!event.repeat) {
+            onCloseViewer();
+          }
         }
         return;
       }
@@ -50,7 +64,12 @@ export function useBeaconKeyboard({
         return;
       }
 
-      if ((event.key === 'g' || event.key === 'G' || event.key === 'Enter') && activeBeaconId !== null) {
+      if (gKey && event.repeat) {
+        event.preventDefault();
+        return;
+      }
+
+      if ((gKey || event.key === 'Enter') && activeBeaconId !== null) {
         event.preventDefault();
         onOpen(activeBeaconId);
       }

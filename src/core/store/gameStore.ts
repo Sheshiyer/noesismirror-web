@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { Group } from 'three';
 import { AudioListener } from 'three/webgpu';
 import * as THREE from 'three/webgpu';
+import type { WorldColorRegister } from '../../worldSkin/lokaSkin';
 
 export enum CameraMode {
   Follow  = 0,
@@ -95,6 +96,8 @@ interface GameState {
   // when no beacon is in approach range. Rose petals (via uHueShift) and
   // CosmicBeam glows (via uGlowColor) lerp toward this value each frame so
   // the world's color register reflects which section the player is engaging.
+  currentWorldColorRegister: WorldColorRegister | null;
+  setCurrentWorldColorRegister: (register: WorldColorRegister | null) => void;
   currentBeaconColorHex: string | null;
   // Pre-computed hue-shift delta toward the beacon color, for the Rose
   // material's existing HSV-shift pipeline. 0 = no shift (default).
@@ -246,9 +249,16 @@ export const useGameStore = create<GameState>()(
       setGenderPreference: (p) => set({ genderPreference: p }),
 
       // ===== Proximity-driven world tint =====
+      currentWorldColorRegister: null,
+      setCurrentWorldColorRegister: (register) => set({
+        currentWorldColorRegister: register,
+        currentBeaconColorHex: register?.colorHex ?? null,
+        currentBeaconHueShift: register?.hueShift ?? 0,
+      }),
       currentBeaconColorHex: null,
       currentBeaconHueShift: 0,
       setCurrentBeaconColor: (hex, hueShift) => set({
+        currentWorldColorRegister: null,
         currentBeaconColorHex: hex,
         currentBeaconHueShift: hueShift,
       }),

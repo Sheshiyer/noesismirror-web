@@ -233,7 +233,7 @@ Ship beacon placement and proximity detection so that every beacon in `world-con
 <!-- arch-assets:start -->
 
 _Auto-maintained by `ArchitectureAssetsSync.hook.ts` on release events._  
-_Last refreshed: 2026-06-28T23:31:27.179Z_
+_Last refreshed: 2026-07-02T09:44:32.728Z_
 
 | Asset | Status | How it's generated |
 |---|---|---|

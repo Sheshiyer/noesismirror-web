@@ -1,3 +1,5 @@
+import { LOKA_WORLD_SKIN } from '../../worldSkin/lokaSkin';
+
 // Beam spawning constants
 export const MIN_BEAM_DISTANCE = 10.0;
 export const MAX_POSITION_ATTEMPTS = 10;
@@ -18,5 +20,5 @@ export const DEFAULT_WAVE_PARAMS = {
   autoSpawn: true,
   minSpawnInterval: 2.0,
   maxSpawnInterval: 5.0,
-  speedThreshold: 0.1,
+  speedThreshold: LOKA_WORLD_SKIN.cosmic.witnessWaveSpeed,
 };

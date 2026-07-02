@@ -21,12 +21,13 @@ import { uGlobalHueShift } from "../../core/shaders/uniforms";
 import { shiftHSV } from "../../../packages/three-core/src/utils/tsl/color";
 import { BeamSceneContext } from "../../app/BeamSceneContext";
 import { useGameStore } from "../../core/store/gameStore";
+import { LOKA_WORLD_SKIN } from "../../worldSkin/lokaSkin";
 
 // Tier 1 — beam color targets driven by closest beacon. Default glow stays
 // Coherence-Emerald-leaning so the beams look at-home with the rose/star
 // palette when no beacon is in range.
-const DEFAULT_GLOW = new THREE.Color("#10B5A7");
-const DEFAULT_CORE = new THREE.Color("#ffffff");
+const DEFAULT_GLOW = new THREE.Color(LOKA_WORLD_SKIN.cosmic.defaultGlow);
+const DEFAULT_CORE = new THREE.Color(LOKA_WORLD_SKIN.cosmic.defaultCore);
 
 function createCosmicBeamMaterial() {
   const material = new THREE.MeshBasicNodeMaterial();
@@ -159,10 +160,14 @@ export const CosmicBeams = forwardRef<CosmicBeamsRef, {}>((_props, ref) => {
   useFrame((_, delta) => {
     // Tier 1 — lerp the shared uGlowColor toward the currently-approached
     // beacon color. When no beacon in range, fall back to DEFAULT_GLOW.
-    const targetHex = useGameStore.getState().currentBeaconColorHex;
+    const store = useGameStore.getState();
+    const targetHex =
+      store.currentWorldColorRegister?.colorHex ??
+      store.currentBeaconColorHex ??
+      LOKA_WORLD_SKIN.cosmic.defaultGlow;
     if (targetHex) targetGlow.set(targetHex);
     else targetGlow.copy(DEFAULT_GLOW);
-    const lerpFactor = 1 - Math.exp(-delta / 0.25);
+    const lerpFactor = 1 - Math.exp(-delta / LOKA_WORLD_SKIN.cosmic.lerpTau);
     uGlowColor.value.lerp(targetGlow, lerpFactor);
 
     if (!meshRef.current) return;

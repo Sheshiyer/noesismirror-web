@@ -12,19 +12,24 @@
 import * as THREE from 'three/webgpu';
 import { Fn, vec3, float, sin } from 'three/tsl';
 import { uTime } from '../../core/shaders/uniforms';
+import { BRAND_PALETTE, LOKA_WORLD_SKIN, hexToRgbUnit } from '../../worldSkin/lokaSkin';
 
-// Brand colors in linear-ish RGB (sRGB / 255):
-//   Brass patina  ~#2A1F0E  — warm dark base derived from Sacred Gold + Void Black
-const BRASS_LINEAR = vec3(0.165, 0.122, 0.055);
+function tokenVec3(hex: string) {
+  const [r, g, b] = hexToRgbUnit(hex);
+  return vec3(r, g, b);
+}
+
+const BRASS_LINEAR = tokenVec3(LOKA_WORLD_SKIN.beacon.brassBase);
+const BEACON_BREATH_SPEED = (Math.PI * 2) / LOKA_WORLD_SKIN.beacon.breathSeconds;
 
 // Fix H.7 — Brand spectrum colors for per-section emissive. Each beacon
 // glows with one of the 4 visible spectrum tones (Void Black is not used
 // as emissive — too dark to read). Sections map to colors via their
 // archetype meaning; see SECTION_EMISSIVE in BeaconArtifact.
-export const WITNESS_VIOLET = vec3(0.176, 0.0, 0.314);   // #2D0050 — Kha / observer
-export const FLOW_INDIGO    = vec3(0.043, 0.314, 0.984); // #0B50FB — Kha→Ba / flow
-export const SACRED_GOLD    = vec3(0.773, 0.627, 0.090); // #C5A017 — Ba / activation
-export const COHERENCE_EMERALD = vec3(0.063, 0.71, 0.655); // #10B5A7 — Ba↔La / resolution
+export const WITNESS_VIOLET = tokenVec3(BRAND_PALETTE.witnessViolet);
+export const FLOW_INDIGO = tokenVec3(BRAND_PALETTE.flowIndigo);
+export const SACRED_GOLD = tokenVec3(BRAND_PALETTE.sacredGold);
+export const COHERENCE_EMERALD = tokenVec3(BRAND_PALETTE.coherenceEmerald);
 
 /**
  * Build a beacon material driven by an external uniform for state intensity
@@ -61,7 +66,7 @@ export function makeBeaconMaterial(
   // state uniform. Dormant beacons read as still-present-but-asleep;
   // approachable wakes them; active pulses fully.
   mat.emissiveNode = Fn(() => {
-    const breath = sin(uTime.mul(float(0.6))).mul(float(0.15)).add(float(0.85));
+    const breath = sin(uTime.mul(float(BEACON_BREATH_SPEED))).mul(float(0.15)).add(float(0.85));
     return emissiveColor.mul(uStateIntensity).mul(breath);
   })();
 
@@ -71,7 +76,7 @@ export function makeBeaconMaterial(
 export type BeaconState = 'dormant' | 'approachable' | 'active';
 
 export const BEACON_STATE_INTENSITY: Record<BeaconState, number> = {
-  dormant: 0.2,
-  approachable: 0.5,
-  active: 0.9,
+  dormant: LOKA_WORLD_SKIN.beacon.emissiveBase,
+  approachable: (LOKA_WORLD_SKIN.beacon.emissiveBase + LOKA_WORLD_SKIN.beacon.emissiveActive) / 2,
+  active: LOKA_WORLD_SKIN.beacon.emissiveActive,
 };

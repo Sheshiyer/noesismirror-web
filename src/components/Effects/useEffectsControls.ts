@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useGameStore, CameraMode } from '../../core/store/gameStore';
+import { LOKA_WORLD_SKIN } from '../../worldSkin/lokaSkin';
 
 const EFFECTS_CONFIG = {
   smaa: {
@@ -7,21 +8,21 @@ const EFFECTS_CONFIG = {
   },
   bloom: {
     enabled: true,
-    threshold: 0.35,
-    strength: 0.3,
-    radius: 0.5,
+    threshold: LOKA_WORLD_SKIN.effects.bloomThreshold,
+    strength: LOKA_WORLD_SKIN.effects.bloomStrength,
+    radius: LOKA_WORLD_SKIN.effects.bloomRadius,
   },
   toneMapping: {
     enabled: true,
-    exposure: 1.1,
+    exposure: LOKA_WORLD_SKIN.lighting.toneExposure,
   },
   dof: {
     [CameraMode.Follow]: {
       enabled: true,
       autofocus: true,
-      focusDistance: 1.3,
-      focalLength: 25.0,
-      bokehScale: 5,
+      focusDistance: LOKA_WORLD_SKIN.effects.dofFocusDistance,
+      focalLength: LOKA_WORLD_SKIN.effects.dofFocalLength,
+      bokehScale: LOKA_WORLD_SKIN.effects.dofBokehScale,
     },
     [CameraMode.Detached]: {
       enabled: true,

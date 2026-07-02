@@ -11,8 +11,8 @@ const beacons: Beacon[] = [
   { id: 'e', label: 'E', summary: '', type: 'study', position: { x: 4, z: 0 }, assetUrl: '' },
 ];
 
-function dispatchKey(key: string, shiftKey = false) {
-  window.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey }));
+function dispatchKey(key: string, init: KeyboardEventInit = {}) {
+  window.dispatchEvent(new KeyboardEvent('keydown', { key, ...init }));
 }
 
 describe('useBeaconKeyboard', () => {
@@ -98,5 +98,45 @@ describe('useBeaconKeyboard', () => {
     );
     dispatchKey('Escape');
     expect(onCloseViewer).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes viewer with a fresh G press when open', () => {
+    const onCloseViewer = vi.fn();
+    renderHook(() =>
+      useBeaconKeyboard({
+        beacons,
+        activeBeaconId: 'b',
+        onSelect: vi.fn(),
+        onOpen: vi.fn(),
+        viewerOpen: true,
+        onCloseViewer,
+      })
+    );
+    dispatchKey('g');
+    expect(onCloseViewer).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not close the viewer on repeated G keydown after opening', () => {
+    const onOpen = vi.fn();
+    const onCloseViewer = vi.fn();
+    const { rerender } = renderHook(
+      ({ viewerOpen }) =>
+        useBeaconKeyboard({
+          beacons,
+          activeBeaconId: 'b',
+          onSelect: vi.fn(),
+          onOpen,
+          viewerOpen,
+          onCloseViewer,
+        }),
+      { initialProps: { viewerOpen: false } },
+    );
+
+    dispatchKey('g');
+    rerender({ viewerOpen: true });
+    dispatchKey('g', { repeat: true });
+
+    expect(onOpen).toHaveBeenCalledWith('b');
+    expect(onCloseViewer).not.toHaveBeenCalled();
   });
 });

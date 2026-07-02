@@ -6,7 +6,7 @@ import { Beacon } from './Beacon';
 import { BeaconDrone } from './cosmic/BeaconDrone';
 import { gameEvents } from '../core/events';
 import { useGameStore } from '../core/store/gameStore';
-import { getBeaconColorHex, getBeaconHueShift } from './beacon/sectionColors';
+import { getSectionRegister } from '../worldSkin/lokaSkin';
 
 interface BeaconGardenProps {
   config: WorldConfig;
@@ -17,7 +17,7 @@ interface BeaconGardenProps {
 
 export function BeaconGarden({ config, onBeaconClick }: BeaconGardenProps) {
   const { states, distances } = useBeaconProximity(config.beacons);
-  const setCurrentBeaconColor = useGameStore((s) => s.setCurrentBeaconColor);
+  const setCurrentWorldColorRegister = useGameStore((s) => s.setCurrentWorldColorRegister);
 
   // Track previous state per beacon so we only fire the rose "area of interest"
   // bloom ONCE per approach (dormant -> approachable/active transition). Walking
@@ -59,14 +59,11 @@ export function BeaconGarden({ config, onBeaconClick }: BeaconGardenProps) {
       }
     }
     if (closestId) {
-      setCurrentBeaconColor(
-        getBeaconColorHex(closestId, closestOrder),
-        getBeaconHueShift(closestId, closestOrder),
-      );
+      setCurrentWorldColorRegister(getSectionRegister(closestId, closestOrder));
     } else {
-      setCurrentBeaconColor(null, 0);
+      setCurrentWorldColorRegister(null);
     }
-  }, [states, distances, config.beacons, setCurrentBeaconColor]);
+  }, [states, distances, config.beacons, setCurrentWorldColorRegister]);
 
   return (
     <>

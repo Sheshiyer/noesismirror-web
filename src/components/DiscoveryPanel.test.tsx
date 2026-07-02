@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import DiscoveryPanel from '../components/DiscoveryPanel';
 import type { Beacon } from '../types/world';
 
@@ -53,5 +53,26 @@ describe('DiscoveryPanel', () => {
 
     expect(screen.getByText('Test Beacon')).toBeInTheDocument();
     expect(screen.queryByText(/press G to read/i)).not.toBeInTheDocument();
+  });
+
+  it('dismisses the active panel without opening the viewer', () => {
+    const onDismiss = vi.fn();
+    const onOpen = vi.fn();
+
+    render(
+      <DiscoveryPanel
+        beacon={beacon}
+        state="active"
+        distance={2}
+        reducedMotion={false}
+        onDismiss={onDismiss}
+        onOpen={onOpen}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /close test beacon discovery panel/i }));
+
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onOpen).not.toHaveBeenCalled();
   });
 });

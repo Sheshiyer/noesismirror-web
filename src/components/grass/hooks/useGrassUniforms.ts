@@ -51,6 +51,8 @@ export function useGrassUniforms() {
                 uWindSwayStrength: uniform(0.1),
                 uWindDistanceStart: uniform(10.0),
                 uWindDistanceEnd: uniform(30.0),
+                uDistanceDesaturateStart: uniform(18.0),
+                uDistanceDesaturateEnd: uniform(56.0),
 
                 uMidSoft: uniform(0.25),
                 uRimPos: uniform(0.42),
@@ -109,6 +111,8 @@ export function useGrassUniforms() {
         uniforms.material.uWindSwayStrength.value = params.swayStrength;
         uniforms.material.uWindDistanceStart.value = params.windDistanceStart;
         uniforms.material.uWindDistanceEnd.value = params.windDistanceEnd;
+        uniforms.material.uDistanceDesaturateStart.value = params.windDistanceStart;
+        uniforms.material.uDistanceDesaturateEnd.value = params.windDistanceEnd;
 
         // Width shaping uniforms
         uniforms.material.uMidSoft.value = params.midSoft;

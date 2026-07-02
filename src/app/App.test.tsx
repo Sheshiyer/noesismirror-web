@@ -1,12 +1,51 @@
+import * as React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { LOKA_WORLD_SKIN } from '../worldSkin/lokaSkin';
 import type { WorldConfig } from '../types/world';
 import App from './App';
+
+const appMocks = vi.hoisted(() => ({
+  canvasChildren: [] as React.ReactNode[],
+  hdrEnvironment: vi.fn(),
+  rendererSetClearColor: vi.fn(),
+  rendererInstances: [] as Array<{ toneMappingExposure: number; toneMapping: unknown }>,
+}));
+
+function findIntrinsicElement(node: React.ReactNode, type: string): React.ReactElement | undefined {
+  let found: React.ReactElement | undefined;
+
+  React.Children.forEach(node, (child) => {
+    if (found || !React.isValidElement(child)) return;
+
+    if (child.type === type) {
+      found = child;
+      return;
+    }
+
+    found = findIntrinsicElement(
+      (child.props as { children?: React.ReactNode }).children,
+      type,
+    );
+  });
+
+  return found;
+}
 
 vi.mock('@react-three/fiber', () => {
   const useLoader = Object.assign(vi.fn(), { preload: vi.fn() });
   return {
-    Canvas: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    Canvas: ({
+      children,
+      gl,
+    }: {
+      children: React.ReactNode;
+      gl?: (canvas: HTMLCanvasElement) => Promise<unknown>;
+    }) => {
+      appMocks.canvasChildren.push(children);
+      void gl?.({} as HTMLCanvasElement);
+      return <div>{children}</div>;
+    },
     useLoader,
   };
 });
@@ -26,10 +65,15 @@ vi.mock('three/webgpu', () => ({
     sortObjects = false;
     toneMapping = null;
     toneMappingExposure = 1;
+    constructor() {
+      appMocks.rendererInstances.push(this);
+    }
     init() {
       return Promise.resolve(this);
     }
-    setClearColor() {}
+    setClearColor(color: string) {
+      appMocks.rendererSetClearColor(color);
+    }
   },
   ACESFilmicToneMapping: 'ACESFilmicToneMapping',
 }));
@@ -66,7 +110,10 @@ vi.mock('../components/background/Background', () => ({
 }));
 
 vi.mock('../components/HDREnvironment', () => ({
-  HDREnvironment: () => null,
+  HDREnvironment: (props: { files: string; intensity: number }) => {
+    appMocks.hdrEnvironment(props);
+    return null;
+  },
 }));
 
 vi.mock('../components/WorldController', () => ({
@@ -78,13 +125,15 @@ vi.mock('../components/WorldController', () => ({
 }));
 
 vi.mock('../core/store/gameStore', () => ({
-  useGameStore: (selector: (state: Record<string, unknown>) => unknown) =>
+  useGameStore: Object.assign((selector: (state: Record<string, unknown>) => unknown) =>
     selector({
       toggleCameraMode: vi.fn(),
       setGpuError: vi.fn(),
       setAudioListener: vi.fn(),
       gpuError: null,
-    }),
+    }), {
+    getState: () => ({ quality: 'high' }),
+  }),
 }));
 
 vi.mock('../core/utils/DeviceDetector', () => ({
@@ -130,6 +179,13 @@ const worldConfig: WorldConfig = {
 };
 
 describe('App beacon triggers', () => {
+  beforeEach(() => {
+    appMocks.canvasChildren.length = 0;
+    appMocks.hdrEnvironment.mockClear();
+    appMocks.rendererSetClearColor.mockClear();
+    appMocks.rendererInstances.length = 0;
+  });
+
   it('forwards beacon clicks to WorldController', () => {
     const onBeaconClick = vi.fn();
 
@@ -137,5 +193,36 @@ describe('App beacon triggers', () => {
     fireEvent.click(screen.getByRole('button', { name: /controller quiz beacon/i }));
 
     expect(onBeaconClick).toHaveBeenCalledWith('quiz');
+  });
+
+  it('uses the loka world skin for renderer, fog, HDR, and ambient atmosphere', () => {
+    render(<App config={worldConfig} />);
+
+    expect(appMocks.rendererSetClearColor).toHaveBeenCalledWith(LOKA_WORLD_SKIN.sky.clear);
+    expect(appMocks.rendererInstances[0]?.toneMappingExposure).toBe(
+      LOKA_WORLD_SKIN.lighting.toneExposure,
+    );
+
+    expect(appMocks.hdrEnvironment).toHaveBeenCalledWith(
+      expect.objectContaining({
+        files: '/textures/potsdamer_platz_1k_nb.hdr',
+        intensity: LOKA_WORLD_SKIN.lighting.hdrIntensity,
+      }),
+    );
+
+    const fog = findIntrinsicElement(appMocks.canvasChildren[0], 'fog');
+    expect(fog?.props).toMatchObject({
+      args: [
+        LOKA_WORLD_SKIN.lighting.fogColor,
+        LOKA_WORLD_SKIN.lighting.fogNear,
+        LOKA_WORLD_SKIN.lighting.fogFar,
+      ],
+    });
+
+    const ambientLight = findIntrinsicElement(appMocks.canvasChildren[0], 'ambientLight');
+    expect(ambientLight?.props).toMatchObject({
+      intensity: LOKA_WORLD_SKIN.lighting.ambientIntensity,
+      color: LOKA_WORLD_SKIN.lighting.fogColor,
+    });
   });
 });

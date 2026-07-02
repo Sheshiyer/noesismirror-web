@@ -4,6 +4,7 @@ import { marked } from 'marked';
 import type { BeaconRendererProps } from './types';
 import { buildAssetUrl } from '../../config';
 import { FieldSurface } from '../hud/FieldHudChrome';
+import { recordClientDiagnostic } from '../../observability/clientDiagnostics';
 
 const MindMapFlowViewer = lazy(() => import('./MindMapFlowViewer'));
 
@@ -452,6 +453,22 @@ export const VideoViewer: FC<BeaconRendererProps> = ({ beacon }) => {
   const [errored, setErrored] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const reportVideoError = useCallback(() => {
+    const v = videoRef.current;
+    recordClientDiagnostic('error', 'video asset playback failed', {
+      beaconId: beacon.id,
+      beaconLabel: beacon.label,
+      assetUrl: beacon.assetUrl,
+      currentSrc: v?.currentSrc,
+      currentTime: v?.currentTime,
+      duration: v?.duration,
+      networkState: v?.networkState,
+      readyState: v?.readyState,
+      errorCode: v?.error?.code,
+      errorMessage: v?.error?.message,
+    });
+    setErrored(true);
+  }, [beacon.assetUrl, beacon.id, beacon.label]);
   const retry = useCallback(() => {
     setErrored(false);
     setReloadKey((k) => k + 1);
@@ -469,7 +486,7 @@ export const VideoViewer: FC<BeaconRendererProps> = ({ beacon }) => {
             src={url}
             className="w-full max-h-[70vh] bg-black"
             preload="metadata"
-            onError={() => setErrored(true)}
+            onError={reportVideoError}
             onClick={() => {
               const v = videoRef.current;
               if (!v) return;

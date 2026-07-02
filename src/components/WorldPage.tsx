@@ -11,6 +11,7 @@ import BeaconAnnouncer from './BeaconAnnouncer';
 import HUD from './HUD';
 import Onboarding from './Onboarding';
 import AmbientAudio from './AmbientAudio';
+import FieldStatusScreen from './FieldStatusScreen';
 
 export default function WorldPage() {
   const { personId } = useParams<{ personId: string }>();
@@ -18,6 +19,7 @@ export default function WorldPage() {
   const { config, loading, error } = useWorldConfig(personId);
   const reducedMotion = useReducedMotion();
   const [selectedBeaconId, setSelectedBeaconId] = useState<string | null>(null);
+  const [dismissedBeaconId, setDismissedBeaconId] = useState<string | null>(null);
   const [viewerOpen, setViewerOpen] = useState(false);
 
   // Re-auth on AuthError: clear stale token (401) and bounce to / with flash state.
@@ -33,21 +35,40 @@ export default function WorldPage() {
 
   const { states, activeBeaconId, distances } = useBeaconProximity(config?.beacons ?? []);
 
-  const displayBeaconId = selectedBeaconId ?? activeBeaconId;
+  useEffect(() => {
+    setDismissedBeaconId((dismissedId) =>
+      dismissedId && dismissedId !== activeBeaconId ? null : dismissedId,
+    );
+  }, [activeBeaconId]);
+
+  const displayBeaconId = selectedBeaconId ?? (
+    activeBeaconId === dismissedBeaconId ? null : activeBeaconId
+  );
   const displayBeacon = useMemo(
     () => config?.beacons.find((beacon) => beacon.id === displayBeaconId) ?? null,
     [config, displayBeaconId]
   );
 
+  const selectBeacon = useCallback((beaconId: string) => {
+    setDismissedBeaconId(null);
+    setSelectedBeaconId(beaconId);
+  }, []);
+
   const openBeaconViewer = useCallback((beaconId: string) => {
+    setDismissedBeaconId(null);
     setSelectedBeaconId(beaconId);
     setViewerOpen(true);
+  }, []);
+
+  const dismissDiscoveryPanel = useCallback((beaconId: string) => {
+    setDismissedBeaconId(beaconId);
+    setSelectedBeaconId(null);
   }, []);
 
   useBeaconKeyboard({
     beacons: config?.beacons ?? [],
     activeBeaconId: displayBeaconId,
-    onSelect: setSelectedBeaconId,
+    onSelect: selectBeacon,
     onOpen: openBeaconViewer,
     viewerOpen,
     onCloseViewer: () => setViewerOpen(false),
@@ -55,24 +76,20 @@ export default function WorldPage() {
 
   if (loading) {
     return (
-      <div className="home-container">
-        <div className="brand-sigil-container">
-          <img src="/brand-logo.svg" alt="Tryambakam Noesis" className="brand-sigil loading" />
-        </div>
-        <div className="loading-text">ENTERING FIELD</div>
-      </div>
+      <FieldStatusScreen
+        title="ENTERING FIELD"
+        message="Resolving witness terrain"
+      />
     );
   }
 
   if (error || !config) {
     return (
-      <div className="home-container">
-        <div className="brand-sigil-container">
-          <img src="/brand-logo.svg" alt="Tryambakam Noesis" className="brand-sigil" />
-        </div>
-        <div className="title" style={{ color: 'var(--noesis-terracotta)' }}>FIELD UNAVAILABLE</div>
-        <p className="auth-message">{error?.message ?? 'Unknown error'}</p>
-      </div>
+      <FieldStatusScreen
+        title="FIELD UNAVAILABLE"
+        message={error?.message ?? 'Unknown error'}
+        tone="error"
+      />
     );
   }
 
@@ -88,6 +105,7 @@ export default function WorldPage() {
           reducedMotion={reducedMotion}
           personId={personId!}
           onOpen={() => openBeaconViewer(displayBeacon.id)}
+          onDismiss={() => dismissDiscoveryPanel(displayBeacon.id)}
         />
       )}
       {viewerOpen && displayBeacon && (

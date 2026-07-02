@@ -8,14 +8,15 @@ import {
   Fn, vec2, vec4, float, uv, length, smoothstep, sin, oneMinus, atan2
 } from 'three/tsl'
 import { useKTX2Texture } from '@core'
-import { CameraMode, useGameStore } from '../../core/store/gameStore'
+import { useGameStore } from '../../core/store/gameStore'
 import { uTime } from '../../core/shaders/uniforms';
+import { LOKA_WORLD_SKIN } from '../../worldSkin/lokaSkin';
 
 // TP2-005: North star - Sacred-Gold sprite directly above spawn
 export function NorthStar() {
   const material = useMemo(() => {
     return new THREE.SpriteMaterial({
-      color: new THREE.Color('#C5A017'),
+      color: new THREE.Color(LOKA_WORLD_SKIN.sky.northStar),
       blending: THREE.AdditiveBlending,
       transparent: true,
       depthWrite: false,
@@ -107,16 +108,25 @@ export function CharacterShadow() {
   )
 }
 
-export const Background = memo(function Background({ intensity, axis, speed }: { intensity: number, axis: [number, number, number], speed: number }) {
+type BackgroundProps = {
+  intensity?: number
+  axis?: [number, number, number]
+  speed?: number
+}
+
+export const Background = memo(function Background({
+  intensity = LOKA_WORLD_SKIN.sky.starmapIntensity,
+  axis = [0, 1, 0],
+  speed = LOKA_WORLD_SKIN.sky.starmapRotationSpeed,
+}: BackgroundProps) {
   const { scene } = useThree()
 
   const uniforms = useMemo(() => ({
-    uIntensity: uniform(0.1),
-    uSpeed: uniform(0.05),
+    uIntensity: uniform(LOKA_WORLD_SKIN.sky.starmapIntensity),
+    uSpeed: uniform(LOKA_WORLD_SKIN.sky.starmapRotationSpeed),
     uAxis: uniform(vec3(0, 1, 0)),
   }), [])
 
-  const cameraMode = useGameStore((state) => state.cameraMode);
   const map = useKTX2Texture({ map: '/textures/starmap_2020_4k.ktx2' }).map
   map.mapping = THREE.EquirectangularReflectionMapping
   map.colorSpace = THREE.SRGBColorSpace
@@ -124,10 +134,10 @@ export const Background = memo(function Background({ intensity, axis, speed }: {
   map.wrapT = THREE.RepeatWrapping
 
   useEffect(() => {
-    uniforms.uIntensity.value = cameraMode === CameraMode.FPV ? 1 : intensity
+    uniforms.uIntensity.value = intensity
     uniforms.uAxis.value.set(axis[0], axis[1], axis[2]).normalize()
     uniforms.uSpeed.value = speed
-  }, [cameraMode, intensity, axis, speed])
+  }, [intensity, axis, speed])
 
   useEffect(() => {
     if (map) {
@@ -147,4 +157,3 @@ export const Background = memo(function Background({ intensity, axis, speed }: {
 
   return null
 })
-
