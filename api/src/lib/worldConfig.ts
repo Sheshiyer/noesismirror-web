@@ -36,6 +36,7 @@ export interface Beacon {
   type: BeaconType;
   position: { x: number; z: number };
   assetUrl: string;
+  order?: number;
 }
 
 /** World-config structure returned to client. */
@@ -199,6 +200,7 @@ export function transformManifestToWorldConfig(manifest: Manifest, assetPaths?: 
     type: asset.beaconType,
     position: generateSpiralPosition(index, assets.length),
     assetUrl: `/api/assets/${encodeURIComponent(manifest.personId)}/${encodeAssetPath(asset.path)}`,
+    order: index + 1,
   }));
 
   return {

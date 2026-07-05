@@ -508,11 +508,11 @@ export default function Onboarding() {
         </div>
       )}
 
-      {/* Returning-user chip owns a second-row center lane so it does not collide
-          with the top-right session controls or action rail. */}
+      {/* Returning-user chip owns the lane below the top-center compass so it
+          does not collide with the compass, session controls, or action rail. */}
       {returningChip && (
         <div
-          className="pointer-events-none fixed top-20 left-1/2 z-[60] max-w-[min(36rem,calc(100vw-3rem))] -translate-x-1/2 border border-noesis-gold/40 bg-noesis-void/70 px-3 py-2 text-center font-sans text-[10px] uppercase tracking-[0.3em] text-noesis-parchment/80"
+          className="pointer-events-none fixed top-40 left-1/2 z-[60] max-w-[min(36rem,calc(100vw-3rem))] -translate-x-1/2 border border-noesis-gold/40 bg-noesis-void/70 px-3 py-2 text-center font-sans text-[10px] uppercase tracking-[0.3em] text-noesis-parchment/80"
           role="status"
           aria-live="polite"
         >

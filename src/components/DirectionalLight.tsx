@@ -2,8 +2,13 @@ import { useRef, useMemo, useEffect } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { DIRECTIONAL_LIGHT_CONFIG } from './DirectionalLight.config'
+import { getLokaAtmosphereCycleSample } from '../worldSkin/atmosphereCycle'
 
-export function DirectionalLight() {
+type DirectionalLightProps = {
+    atmosphereCycleEnabled?: boolean
+}
+
+export function DirectionalLight({ atmosphereCycleEnabled = false }: DirectionalLightProps) {
     const directionalLightRef = useRef<THREE.DirectionalLight>(null)
     const helperRef = useRef<THREE.DirectionalLightHelper | null>(null)
     const { scene } = useThree()
@@ -52,6 +57,10 @@ export function DirectionalLight() {
 
     useFrame((state) => {
         if (!directionalLightRef.current) return
+
+        const atmosphere = getLokaAtmosphereCycleSample(state.clock.elapsedTime, atmosphereCycleEnabled)
+        directionalLightRef.current.color.set(atmosphere.directionalColor)
+        directionalLightRef.current.intensity = atmosphere.directionalIntensity
 
         const rotationY = state.clock.elapsedTime * rotationSpeed
         positionRef.current.copy(basePosition)

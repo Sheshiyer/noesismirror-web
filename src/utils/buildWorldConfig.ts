@@ -41,6 +41,10 @@ function assertBeacon(raw: unknown, index: number): Beacon {
   assertNumber(position.x, `beacons[${index}].position.x`);
   assertNumber(position.z, `beacons[${index}].position.z`);
 
+  const order = typeof beacon.order === 'number' && !Number.isNaN(beacon.order)
+    ? beacon.order
+    : undefined;
+
   return {
     id: beacon.id,
     label: beacon.label,
@@ -48,6 +52,7 @@ function assertBeacon(raw: unknown, index: number): Beacon {
     type: beacon.type,
     position: { x: position.x, z: position.z },
     assetUrl: beacon.assetUrl,
+    ...(order !== undefined ? { order } : {}),
   };
 }
 

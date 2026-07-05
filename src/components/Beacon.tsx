@@ -12,6 +12,7 @@ import { useGameStore } from '../core/store/gameStore';
 import { BeaconArtifact } from './beacon/BeaconArtifact';
 import { getBeaconColor, resolveSectionId, getBeaconColorHex } from './beacon/sectionColors';
 import { LOKA_WORLD_SKIN } from '../worldSkin/lokaSkin';
+import { getPoiRevealState, getPoiRevealStrength } from '../poi/poiState';
 
 export type BeaconMarkerState = 'dormant' | 'approachable' | 'active';
 
@@ -23,16 +24,16 @@ const COLORS: Record<BeaconMarkerState, THREE.Color> = {
 
 // TP3-002 — per-state emissive intensity targets driving the crystal shell.
 const EMISSIVE_INTENSITY: Record<BeaconMarkerState, number> = {
-  dormant: 0.2,
-  approachable: 0.5,
-  active: 0.9,
+  dormant: 0.14,
+  approachable: 0.38,
+  active: LOKA_WORLD_SKIN.beacon.emissiveActive,
 };
 
 // TP3-012 — group-level scale targets by proximity state.
 const PROXIMITY_SCALE: Record<BeaconMarkerState, number> = {
   dormant: 1.0,
-  approachable: 1.05,
-  active: 1.15,
+  approachable: 1.03,
+  active: 1.07,
 };
 
 // TP3-020 — 200ms smoothing window. At 60fps, lerp factor ≈ 1 - exp(-dt/0.2).
@@ -42,10 +43,9 @@ const LERP_TAU = 0.2; // seconds
 // TP3-003 — Sacred-Gold visited ring (brand token #C5A017).
 const VISITED_RING_COLOR = new THREE.Color(LOKA_WORLD_SKIN.beacon.visited);
 
-// Shader-based AOE indicator: a 12m-diameter disc (matching APPROACH_DISTANCE=6
-// radius) with radial falloff, a soft inner glow, and a sharp ring at the
-// ACTIVE threshold (3m). Replaces the previous flat circleGeometry that read
-// as a UI selector. Additive blending + breath modulation per state.
+// Shader-based local marker: a 12m-diameter footprint (matching
+// APPROACH_DISTANCE=6 radius) with radial falloff, a quiet inner glow, and a
+// low active-threshold ring. This should read as field disturbance, not UI.
 const AOE_VERTEX_SHADER = /* glsl */ `
   varying vec2 vUv;
   void main() {
@@ -58,6 +58,7 @@ const AOE_FRAGMENT_SHADER = /* glsl */ `
   uniform float uTime;
   uniform float uActiveRatio;  // ACTIVE / APPROACH (e.g. 3/6 = 0.5)
   uniform float uState;        // 0=dormant, 0.5=approachable, 1=active
+  uniform float uRevealStrength;
   uniform vec3 uEmerald;
   uniform vec3 uGold;
 
@@ -79,11 +80,11 @@ const AOE_FRAGMENT_SHADER = /* glsl */ `
     // Subtle breath modulation (long slow cycle)
     float breath = 0.65 + 0.35 * (0.5 + 0.5 * sin(uTime * 0.33));
 
-    // State weighting: dormant barely visible; active full presence
-    float presence = mix(0.25, 1.0, uState);
+    // Reveal weighting: distant POIs are felt before they are named.
+    float presence = mix(0.08, 0.72, uRevealStrength);
 
-    float aoeAlpha = (aoeBase * 0.18 + innerBloom * 0.20) * presence * breath;
-    float ringAlpha = activeRing * (0.45 + 0.55 * uState) * breath;
+    float aoeAlpha = (aoeBase * 0.075 + innerBloom * 0.065) * presence * breath;
+    float ringAlpha = activeRing * (0.08 + 0.18 * uState) * presence * breath;
 
     // Color: emerald base, shift toward gold on active
     vec3 color = mix(uEmerald, uGold, uState * 0.6);
@@ -93,10 +94,10 @@ const AOE_FRAGMENT_SHADER = /* glsl */ `
   }
 `;
 
-// TP3-006 / Fix H.6 — beacons levitate above the grass canopy. Grass
-// bladeHeightMax = 0.8m (see grass/core/grassControls.ts). 1.6m hover gives
-// the GLB artifact clear sky behind it from any approach angle.
-const BASE_Y = 1.6;
+// AAA POI pass — beacons are grounded landmarks, not floating pickups.
+// Grass bladeHeightMax is ~0.46m in the loka skin; anchor just above canopy.
+const BEACON_ANCHOR_Y = LOKA_WORLD_SKIN.beacon.anchorY;
+const BEACON_BREATH_AMPLITUDE = LOKA_WORLD_SKIN.beacon.breathAmplitude;
 // TP3-025 — character collision push-back radius.
 const COLLISION_RADIUS = 0.5;
 
@@ -109,6 +110,12 @@ interface BeaconProps {
 }
 
 const APPROACH_DISTANCE = 6;
+
+const LIGHT_INTENSITY: Record<BeaconMarkerState, number> = {
+  dormant: 0.12,
+  approachable: 0.9,
+  active: 1.65,
+};
 
 // Shared scratch vectors reused across frames (per render but cheap enough).
 const TMP_TARGET = new Vector3();
@@ -125,6 +132,15 @@ export function Beacon({ beacon, state, distance = Infinity, personId, onClick }
   // TP3-003 — visited lookup. Contract: useVisitedStore() returns the full store.
   const visitedStore = useVisitedStore();
   const visited = visitedStore.isVisited(personId, beacon.id);
+  const poiRevealState = useMemo(
+    () => getPoiRevealState({ distance, beaconState: state, visited }),
+    [distance, state, visited],
+  );
+  const poiRevealStrength = useMemo(
+    () => getPoiRevealStrength(poiRevealState),
+    [poiRevealState],
+  );
+  const poiHelperStrength = Math.max(0, Math.min(1, (poiRevealStrength - 0.08) / 0.92));
 
   // TP3-018 — hover-dwell tooltip.
   const [hovered, setHovered] = useState(false);
@@ -134,7 +150,7 @@ export function Beacon({ beacon, state, distance = Infinity, personId, onClick }
   // TP3-020 — store live (interpolated) values in refs; targets come from `state`.
   const currentEmissive = useRef(EMISSIVE_INTENSITY[state]);
   const currentLightIntensity = useRef(
-    state === 'dormant' ? 0.3 : state === 'active' ? 3.5 : 1.8,
+    LIGHT_INTENSITY[state],
   );
   const currentColor = useRef(color.clone());
   const currentScale = useRef(PROXIMITY_SCALE[state]);
@@ -149,6 +165,7 @@ export function Beacon({ beacon, state, distance = Infinity, personId, onClick }
         uTime: { value: 0 },
         uActiveRatio: { value: ACTIVE_DISTANCE_LOCAL / APPROACH_DISTANCE },
         uState: { value: state === 'active' ? 1.0 : state === 'approachable' ? 0.5 : 0.0 },
+        uRevealStrength: { value: poiRevealStrength },
         uEmerald: { value: new THREE.Color(LOKA_WORLD_SKIN.beacon.aoeInner) },
         uGold: { value: new THREE.Color(LOKA_WORLD_SKIN.beacon.aoeOuter) },
       },
@@ -175,11 +192,9 @@ export function Beacon({ beacon, state, distance = Infinity, personId, onClick }
     const ring = ringRef.current;
     if (!group || !meshGroup) return;
 
-    // TP3-006 / Fix H.6 — suspended position. Sine float around BASE_Y.
-    // Bob amplitude raised from 5cm to 15cm for more presence at the new
-    // 1.6m hover height. Period kept at ~5s for the same meditative cadence.
-    const float = Math.sin(t * 1.2) * 0.15;
-    group.position.y = BASE_Y + float;
+    // AAA POI pass — breath-scale movement around a grounded anchor.
+    const float = Math.sin(t * 0.82) * BEACON_BREATH_AMPLITUDE;
+    group.position.y = BEACON_ANCHOR_Y + float;
 
     // TP3-013 — look-at character (only yaw — keep beacon upright).
     const characterRef = useGameStore.getState().characterRef;
@@ -253,8 +268,8 @@ export function Beacon({ beacon, state, distance = Infinity, personId, onClick }
     }
 
     if (ring) {
-      ring.rotation.y = t * 0.15;
-      ring.rotation.x = Math.sin(t * 0.1) * 0.1;
+      ring.rotation.y = t * 0.08;
+      ring.rotation.x = 0;
     }
 
     // TP3-020 — frame-rate-independent lerp toward state-driven targets.
@@ -270,7 +285,7 @@ export function Beacon({ beacon, state, distance = Infinity, personId, onClick }
     currentEmissive.current += (targetEmissive - currentEmissive.current) * alpha;
 
     // PointLight intensity smoothing.
-    const targetLight = state === 'dormant' ? 0.3 : state === 'active' ? 3.5 : 1.8;
+    const targetLight = LIGHT_INTENSITY[state] * (0.72 + poiRevealStrength * 0.28);
     currentLightIntensity.current += (targetLight - currentLightIntensity.current) * alpha;
     if (pointLightRef.current) {
       pointLightRef.current.intensity = currentLightIntensity.current;
@@ -299,6 +314,8 @@ export function Beacon({ beacon, state, distance = Infinity, personId, onClick }
     u.uTime.value = t;
     const curStateVal = u.uState.value as number;
     u.uState.value = curStateVal + (targetStateVal - curStateVal) * alpha;
+    const curRevealVal = u.uRevealStrength.value as number;
+    u.uRevealStrength.value = curRevealVal + (poiRevealStrength - curRevealVal) * alpha;
 
     // TP3-025 — soft collision: push the character out to COLLISION_RADIUS.
     if (character) {
@@ -344,20 +361,56 @@ export function Beacon({ beacon, state, distance = Infinity, personId, onClick }
 
   return (
     <group position={[beacon.position.x, 0, beacon.position.z]}>
-      {/* Shader-based AOE — 12m disc (APPROACH_DISTANCE * 2) with radial
-          falloff + active-radius ring at 3m. Replaces the flat
-          circleGeometry that read as a UI selector. Additive-blended,
-          breath-modulated, state-aware. */}
+      {/* Shader-based local marker — field disturbance at the POI footprint,
+          not a bright selector circle. */}
       <mesh ref={shadowRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
         <planeGeometry args={[APPROACH_DISTANCE * 2, APPROACH_DISTANCE * 2]} />
         <primitive object={aoeMaterial} attach="material" />
+      </mesh>
+
+      {/* Grounded plinth: a dark landing point plus quiet cartographic rings.
+          This keeps the Meshy artifact visually rooted in the grass/terrain. */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.035, 0]}>
+        <circleGeometry args={[0.74, 80]} />
+        <meshBasicMaterial
+          color={LOKA_WORLD_SKIN.beacon.footprintBase}
+          transparent
+          opacity={LOKA_WORLD_SKIN.beacon.footprintOpacity * poiHelperStrength}
+          side={THREE.DoubleSide}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.055, 0]}>
+        <ringGeometry args={[0.82, 0.86, 96]} />
+        <meshBasicMaterial
+          color={LOKA_WORLD_SKIN.beacon.aoeOuter}
+          transparent
+          opacity={poiHelperStrength * (0.03 + poiRevealStrength * 0.12)}
+          side={THREE.DoubleSide}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
+        <ringGeometry args={[0.48, 0.5, 80]} />
+        <meshBasicMaterial
+          color={LOKA_WORLD_SKIN.beacon.aoeInner}
+          transparent
+          opacity={poiHelperStrength * (0.02 + poiRevealStrength * 0.1)}
+          side={THREE.DoubleSide}
+          depthWrite={false}
+        />
       </mesh>
 
       {/* TP3-003 — Sacred-Gold ground ring marking visited beacons. */}
       {visited && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}>
           <torusGeometry args={[1.2, 0.025, 8, 64]} />
-          <meshBasicMaterial color={VISITED_RING_COLOR} transparent opacity={0.85} />
+          <meshBasicMaterial
+            color={VISITED_RING_COLOR}
+            transparent
+            opacity={poiHelperStrength * (0.08 + poiRevealStrength * 0.12)}
+            depthWrite={false}
+          />
         </mesh>
       )}
 
@@ -365,17 +418,22 @@ export function Beacon({ beacon, state, distance = Infinity, personId, onClick }
         <pointLight
           ref={pointLightRef}
           color={color}
-          intensity={state === 'dormant' ? 0.3 : state === 'active' ? 3.5 : 1.8}
-          distance={8}
+          intensity={LIGHT_INTENSITY[state]}
+          distance={5.5}
           decay={2}
-          position={[0, 0, 0]}
+          position={[0, 0.16, 0]}
         />
 
-        {/* Floating ring — always present as a type accent. */}
-        <group ref={ringRef}>
+        {/* Local accent ring: grounded near the plinth, not hovering around the artifact. */}
+        <group ref={ringRef} position={[0, -0.44, 0]}>
           <mesh rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[1.0, 0.015, 8, 48]} />
-            <meshBasicMaterial color={ringColor} transparent opacity={state === 'dormant' ? 0.12 : 0.45} />
+            <meshBasicMaterial
+              color={ringColor}
+              transparent
+              opacity={state === 'dormant' ? 0 : poiHelperStrength * (0.08 + poiRevealStrength * 0.12)}
+              depthWrite={false}
+            />
           </mesh>
         </group>
 
@@ -394,6 +452,9 @@ export function Beacon({ beacon, state, distance = Infinity, personId, onClick }
             <BeaconArtifact
               beaconId={beacon.id}
               order={beacon.order}
+              beaconLabel={beacon.label}
+              beaconType={beacon.type}
+              assetUrl={beacon.assetUrl}
               state={state}
             />
           </group>
@@ -424,26 +485,27 @@ export function Beacon({ beacon, state, distance = Infinity, personId, onClick }
           );
         })()}
 
-        {/* Floating label — proximity-faded; invisible from afar.
+        {/* Interaction label — visible only in active range.
             TP3-015: font-display (Panchang).
-            TP3-016: 0.5m above beacon top (~1.05) with 0.1m forward Z.
+            AAA POI pass: close-range affordance, not a persistent nameplate.
             TP3-017: bg-noesis-void/60, backdrop-blur-sm, border-noesis-gold/20, px-3 py-1, no rounding.
             TP3-018: type chip + Sacred-Gold `i` glyph; long-dwell shows summary tooltip. */}
         {(() => {
+          if (state !== 'active') return null;
           const proximityOpacity = Math.max(
             0,
-            Math.min(1, (APPROACH_DISTANCE + 2 - distance) / 2),
+            Math.min(1, (3.5 - distance) / 0.5),
           );
           if (proximityOpacity <= 0.001) return null;
           return (
-            <group position={[0, 1.05, 0.1]}>
+            <group position={[0, 0.92, 0.1]}>
               <Html center transform={false}>
                 <div
                   className="font-display bg-noesis-void/60 backdrop-blur-sm border border-noesis-gold/20 px-3 py-1"
                   style={{
                     fontSize: '0.75rem',
                     letterSpacing: '0.12em',
-                    color: state === 'dormant' ? '#94a3b8' : '#F0EDE3',
+                    color: '#F0EDE3',
                     whiteSpace: 'nowrap',
                     pointerEvents: 'none',
                     textTransform: 'uppercase',

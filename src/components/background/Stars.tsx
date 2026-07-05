@@ -6,6 +6,7 @@ import { uniform, instancedBufferAttribute, Fn, uv, vec3, float, length, smooths
 import { CameraMode, useGameStore } from '../../core/store/gameStore';
 import { uTime } from '../../core/shaders/uniforms';
 import { LOKA_WORLD_SKIN } from '../../worldSkin/lokaSkin';
+import { getLokaAtmosphereCycleSample } from '../../worldSkin/atmosphereCycle';
 
 interface StarsProps {
   count?: number;
@@ -13,6 +14,7 @@ interface StarsProps {
   speed?: number;
   axis?: [number, number, number];
   color?: string;
+  atmosphereCycleEnabled?: boolean;
 }
 
 const DEFAULT_STAR_COLOR = LOKA_WORLD_SKIN.sky.star;
@@ -31,6 +33,7 @@ export function Stars({
   speed = 2,
   axis = [0.2, 1, 0],
   color = DEFAULT_STAR_COLOR,
+  atmosphereCycleEnabled = false,
 }: StarsProps) {
   const { camera } = useThree();
   const groupRef = useRef<THREE.Group>(null);
@@ -140,6 +143,10 @@ export function Stars({
       const angle = clock.elapsedTime * -speed;
       groupRef.current.setRotationFromAxisAngle(rotationAxis, THREE.MathUtils.DEG2RAD * angle);
     }
+    const atmosphere = getLokaAtmosphereCycleSample(clock.elapsedTime, atmosphereCycleEnabled);
+    const baseIntensity = cameraMode === CameraMode.FPV ? 10 : 1;
+    uniforms.uIntensity.value = baseIntensity * atmosphere.starPointIntensity;
+    uniforms.uColor.value.set(atmosphere.starColor);
   });
 
   return (

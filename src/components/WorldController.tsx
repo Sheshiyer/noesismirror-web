@@ -31,10 +31,12 @@ import { Character } from './character';
 import { GrassCullingDebug } from '../debug/GrassCullingDebug';
 import { BeaconGarden } from './BeaconGarden';
 import type { WorldConfig } from '../types/world';
+import { getLokaAtmosphereCycleSample } from '../worldSkin/atmosphereCycle';
 
 export interface WorldControllerProps {
   config?: WorldConfig;
   onBeaconClick?: (beaconId: string) => void;
+  atmosphereCycleEnabled?: boolean;
 }
 
 const WORLD_CONTENT = {
@@ -65,7 +67,11 @@ const TERRAIN_PARAMS = {
     color: '#000000',
 };
 
-export function WorldController({ config, onBeaconClick }: WorldControllerProps) {
+export function WorldController({
+    config,
+    onBeaconClick,
+    atmosphereCycleEnabled = false,
+}: WorldControllerProps) {
     const setActiveTargets = useGameStore((state) => state.setActiveTargets);
     const setComponentReady = useGameStore((state) => state.setComponentReady);
 
@@ -142,9 +148,15 @@ export function WorldController({ config, onBeaconClick }: WorldControllerProps)
         setActiveTargets(targets);
     }, [enableRose, enableGrass, enableCharacter, setActiveTargets]);
 
-    useFrame((_state, rawDelta) => {
+    useFrame((state, rawDelta) => {
         const delta = Math.min(rawDelta, 0.1);
-        uGlobalHueShift.value = globalHue;
+        const atmosphere = getLokaAtmosphereCycleSample(state.clock.elapsedTime, atmosphereCycleEnabled);
+        uGlobalHueShift.value = atmosphereCycleEnabled ? atmosphere.globalHueShift : globalHue;
+        uTerrainColor.value.set(
+            atmosphere.terrainTint[0],
+            atmosphere.terrainTint[1],
+            atmosphere.terrainTint[2],
+        );
 
         uTime.value += delta * timeScale;
         uDeltaTime.value = delta * timeScale;
@@ -154,7 +166,7 @@ export function WorldController({ config, onBeaconClick }: WorldControllerProps)
         {/* Environment - use group visibility to avoid remounting */}
         <Suspense fallback={null}>
             <group visible={enableEnv}>
-                <StarrySky />
+                <StarrySky atmosphereCycleEnabled={atmosphereCycleEnabled} />
                 <CosmicSystem />
                 <Terrain />
             </group>

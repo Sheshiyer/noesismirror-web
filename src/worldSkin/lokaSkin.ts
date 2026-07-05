@@ -1,3 +1,5 @@
+import { resolvePrimaryBeaconSectionId } from './beaconAssetProfiles';
+
 export const BRAND_PALETTE = {
   witnessViolet: '#2D0050',
   flowIndigo: '#0B50FB',
@@ -7,7 +9,7 @@ export const BRAND_PALETTE = {
   parchment: '#F0EDE3',
   mutedSilver: '#8A9BA8',
   deepSurface: '#0E1428',
-  terrainParchment: '#A89E88',
+  terrainParchment: '#081713',
 } as const;
 
 export const SECTION_IDS = [
@@ -138,28 +140,33 @@ export type WorldColorRegister = {
 
 export const LOKA_WORLD_SKIN = {
   grass: {
-    bladeHeightMin: 0.18,
-    bladeHeightMax: 0.46,
-    baseColor: BRAND_PALETTE.voidBlack,
-    tipColor: '#0E6F68',
-    emissive: '#0A3F3D',
-    roughness: 0.56,
-    metalness: 0.18,
-    windSpeed: 0.29,
-    windStrength: 2.2,
-    windScale: 0.12,
+    bladeHeightMin: 0.16,
+    bladeHeightMax: 0.42,
+    baseColor: '#061715',
+    tipColor: '#195F50',
+    emissive: '#06251F',
+    roughness: 0.82,
+    metalness: 0.03,
+    windSpeed: 0.22,
+    windStrength: 1.35,
+    windScale: 0.16,
     distanceDesaturateStart: 18,
     distanceDesaturateEnd: 56,
   },
   terrain: {
     base: BRAND_PALETTE.terrainParchment,
-    moss: BRAND_PALETTE.coherenceEmerald,
-    substrate: BRAND_PALETTE.witnessViolet,
-    substrateGlint: BRAND_PALETTE.sacredGold,
+    moss: '#052D28',
+    substrate: '#080A15',
+    substrateGlint: '#5D4D16',
     spawnRing: BRAND_PALETTE.sacredGold,
-    speckleStart: 0.945,
-    speckleEnd: 0.986,
-    speckleMix: 0.42,
+    spawnRingOpacity: 0.16,
+    stratumMix: 0.08,
+    speckleStart: 0.982,
+    speckleEnd: 0.997,
+    speckleMix: 0.08,
+    glintStart: 0.993,
+    glintEnd: 0.999,
+    glintMix: 0.06,
   },
   sky: {
     clear: BRAND_PALETTE.voidBlack,
@@ -178,6 +185,7 @@ export const LOKA_WORLD_SKIN = {
     ambientIntensity: 0.52,
     directionalIntensity: 1.25,
     hdrIntensity: 0.42,
+    toneMapping: 'ACESFilmic',
     toneExposure: 1.04,
   },
   effects: {
@@ -194,9 +202,18 @@ export const LOKA_WORLD_SKIN = {
     visited: BRAND_PALETTE.coherenceEmerald,
     aoeInner: BRAND_PALETTE.coherenceEmerald,
     aoeOuter: BRAND_PALETTE.sacredGold,
+    footprintBase: BRAND_PALETTE.voidBlack,
+    footprintOpacity: 0.06,
+    anchorY: 0.58,
+    breathAmplitude: 0.025,
     breathSeconds: 7.6,
     emissiveBase: 0.32,
-    emissiveActive: 1.05,
+    emissiveActive: 0.78,
+  },
+  character: {
+    groundingShadow: BRAND_PALETTE.voidBlack,
+    groundingShadowOpacity: 0.18,
+    groundingShadowSize: 1.65,
   },
   rose: {
     stemBase: '#22341F',
@@ -252,19 +269,8 @@ export function getHueShiftForHex(hex: string): number {
   return delta;
 }
 
-function hashString(value: string): number {
-  let hash = 5381;
-  for (let i = 0; i < value.length; i += 1) {
-    hash = ((hash << 5) + hash + value.charCodeAt(i)) | 0;
-  }
-  return Math.abs(hash);
-}
-
 export function resolveSectionId(beaconId: string, order?: number): SectionId {
-  if ((SECTION_IDS as readonly string[]).includes(beaconId)) return beaconId as SectionId;
-  const seed = order ?? hashString(beaconId);
-  const index = ((seed % SECTION_IDS.length) + SECTION_IDS.length) % SECTION_IDS.length;
-  return SECTION_IDS[index];
+  return resolvePrimaryBeaconSectionId(beaconId, order);
 }
 
 export function getSectionRegister(beaconId: string, order?: number): WorldColorRegister {

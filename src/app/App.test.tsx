@@ -8,6 +8,7 @@ import App from './App';
 const appMocks = vi.hoisted(() => ({
   canvasChildren: [] as React.ReactNode[],
   hdrEnvironment: vi.fn(),
+  ambientLight: vi.fn(),
   rendererSetClearColor: vi.fn(),
   rendererInstances: [] as Array<{ toneMappingExposure: number; toneMapping: unknown }>,
 }));
@@ -100,6 +101,18 @@ vi.mock('../components/Effects/Effects', () => ({
   default: () => null,
 }));
 
+vi.mock('../components/AtmosphereCycle', () => ({
+  LokaAtmosphereRuntime: () => null,
+  LokaAmbientLight: (props: { enabled: boolean }) => {
+    appMocks.ambientLight({
+      ...props,
+      intensity: LOKA_WORLD_SKIN.lighting.ambientIntensity,
+      color: LOKA_WORLD_SKIN.lighting.fogColor,
+    });
+    return null;
+  },
+}));
+
 vi.mock('../components/camera/CameraViewControl', () => ({
   CameraViewControl: () => null,
 }));
@@ -182,6 +195,7 @@ describe('App beacon triggers', () => {
   beforeEach(() => {
     appMocks.canvasChildren.length = 0;
     appMocks.hdrEnvironment.mockClear();
+    appMocks.ambientLight.mockClear();
     appMocks.rendererSetClearColor.mockClear();
     appMocks.rendererInstances.length = 0;
   });
@@ -219,10 +233,10 @@ describe('App beacon triggers', () => {
       ],
     });
 
-    const ambientLight = findIntrinsicElement(appMocks.canvasChildren[0], 'ambientLight');
-    expect(ambientLight?.props).toMatchObject({
+    expect(appMocks.ambientLight).toHaveBeenCalledWith(expect.objectContaining({
+      enabled: false,
       intensity: LOKA_WORLD_SKIN.lighting.ambientIntensity,
       color: LOKA_WORLD_SKIN.lighting.fogColor,
-    });
+    }));
   });
 });

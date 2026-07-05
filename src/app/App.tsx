@@ -24,6 +24,11 @@ import { ROSE_TEXTURES } from "../components/Rose/core/config";
 import { BODY_TEXTURE_PATHS, DETAIL_TEXTURE_PATHS, MODEL_PATHS } from '../components/character/config';
 import type { WorldConfig } from "../types/world";
 import { LOKA_WORLD_SKIN } from "../worldSkin/lokaSkin";
+import {
+    getLokaAtmosphereCycleSample,
+    isLokaAtmosphereCycleEnabled,
+} from "../worldSkin/atmosphereCycle";
+import { LokaAmbientLight, LokaAtmosphereRuntime } from "../components/AtmosphereCycle";
 
 
 useLoader.preload(AudioLoader,
@@ -47,6 +52,11 @@ export interface AppProps {
 
 export default function App({ config, onBeaconClick }: AppProps) {
     const beamScene = useMemo(() => new THREE.Scene(), []);
+    const atmosphereCycleEnabled = isLokaAtmosphereCycleEnabled();
+    const initialAtmosphere = useMemo(
+        () => getLokaAtmosphereCycleSample(0, atmosphereCycleEnabled),
+        [atmosphereCycleEnabled],
+    );
     const [dpr, setDpr] = useState(1.5);
     // TP2-025: Pause R3F render loop when tab is hidden
     const [frameloop, setFrameloop] = useState<'always' | 'never'>('always');
@@ -152,31 +162,33 @@ export default function App({ config, onBeaconClick }: AppProps) {
                 />
 
                 <BeamSceneContext.Provider value={beamScene}>
-                    <WorldController config={config} onBeaconClick={onBeaconClick} />
+                    <WorldController
+                        config={config}
+                        onBeaconClick={onBeaconClick}
+                        atmosphereCycleEnabled={atmosphereCycleEnabled}
+                    />
 
                     <Suspense fallback={null}>
-                        <color attach="background" args={[LOKA_WORLD_SKIN.sky.clear]} />
+                        <LokaAtmosphereRuntime enabled={atmosphereCycleEnabled} />
+                        <color attach="background" args={[initialAtmosphere.skyClear]} />
                         {/* TP2-003/009/012: Void-Black distance fog.
                              The world-skin token keeps grass, starmap, and
                              beacon glow in the same breath-atmosphere register. */}
                         <fog
                             attach="fog"
                             args={[
-                                LOKA_WORLD_SKIN.lighting.fogColor,
-                                LOKA_WORLD_SKIN.lighting.fogNear,
-                                LOKA_WORLD_SKIN.lighting.fogFar,
+                                initialAtmosphere.fogColor,
+                                initialAtmosphere.fogNear,
+                                initialAtmosphere.fogFar,
                             ]}
                         />
                         <CameraViewControl />
                         <HDREnvironment
                             files="/textures/potsdamer_platz_1k_nb.hdr"
-                            intensity={LOKA_WORLD_SKIN.lighting.hdrIntensity}
+                            intensity={initialAtmosphere.hdrIntensity}
                         />
-                        <ambientLight
-                            intensity={LOKA_WORLD_SKIN.lighting.ambientIntensity}
-                            color={LOKA_WORLD_SKIN.lighting.fogColor}
-                        />
-                        <DirectionalLight />
+                        <LokaAmbientLight enabled={atmosphereCycleEnabled} />
+                        <DirectionalLight atmosphereCycleEnabled={atmosphereCycleEnabled} />
                         {/* TP2-005: North star above spawn */}
                         <NorthStar />
                         {/* TP2-001: Coherence-Emerald horizon halo —
@@ -186,7 +198,7 @@ export default function App({ config, onBeaconClick }: AppProps) {
                         {/* <HorizonHalo /> */}
                         {/* TP2-007: Emerald contact shadow under character */}
                         <CharacterShadow />
-                        <Effects />
+                        <Effects atmosphereCycleEnabled={atmosphereCycleEnabled} />
                     </Suspense>
                 </BeamSceneContext.Provider>
             </Canvas>

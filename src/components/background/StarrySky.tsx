@@ -10,18 +10,24 @@ const STARRY_SKY_CONFIG = {
     starColor: LOKA_WORLD_SKIN.sky.star,
 };
 
-export function StarrySky() {
+type StarrySkyProps = {
+    atmosphereCycleEnabled?: boolean
+}
+
+export function StarrySky({ atmosphereCycleEnabled = false }: StarrySkyProps) {
     return (
         <group>
             <Stars
                 speed={STARRY_SKY_CONFIG.speed}
                 axis={STARRY_SKY_CONFIG.axis}
                 color={STARRY_SKY_CONFIG.starColor}
+                atmosphereCycleEnabled={atmosphereCycleEnabled}
             />
             <Background
                 intensity={STARRY_SKY_CONFIG.intensity}
                 axis={STARRY_SKY_CONFIG.axis}
                 speed={STARRY_SKY_CONFIG.speed}
+                atmosphereCycleEnabled={atmosphereCycleEnabled}
             />
             <FieldCartography />
         </group>

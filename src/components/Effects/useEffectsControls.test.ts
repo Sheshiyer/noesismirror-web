@@ -27,7 +27,10 @@ describe('useEffectsControls', () => {
       strength: LOKA_WORLD_SKIN.effects.bloomStrength,
       radius: LOKA_WORLD_SKIN.effects.bloomRadius,
     });
-    expect(result.current.toneMapping.exposure).toBe(LOKA_WORLD_SKIN.lighting.toneExposure);
+    expect(result.current.toneMapping).toMatchObject({
+      enabled: true,
+      exposure: LOKA_WORLD_SKIN.lighting.toneExposure,
+    });
   });
 
   it('uses loka depth-of-field values for the embodied follow camera', () => {

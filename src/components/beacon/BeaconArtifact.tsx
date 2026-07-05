@@ -23,6 +23,14 @@ import {
   type BeaconState,
 } from './BeaconMaterial';
 import {
+  resolveBeaconAssetProfile,
+} from '../../worldSkin/beaconAssetProfiles';
+import {
+  isMeshyBeaconPreviewEnabled,
+  resolveMeshyBeaconPreviewAsset,
+} from '../../worldSkin/beaconPreviewAssets';
+import type { SectionId } from '../../worldSkin/lokaSkin';
+import {
   SECTION_TO_HEX,
   WITNESS_VIOLET_HEX,
   FLOW_INDIGO_HEX,
@@ -52,13 +60,59 @@ const resolveSectionId = resolveSectionIdShared;
 interface BeaconArtifactProps {
   beaconId: string;
   order?: number;
+  beaconLabel?: string;
+  beaconType?: string;
+  assetUrl?: string;
   state: BeaconState;
 }
 
-export function BeaconArtifact({ beaconId, order, state }: BeaconArtifactProps) {
+export function BeaconArtifact({
+  beaconId,
+  order,
+  beaconLabel,
+  beaconType,
+  assetUrl,
+  state,
+}: BeaconArtifactProps) {
   const sectionId = useMemo(() => resolveSectionId(beaconId, order), [beaconId, order]);
-  const gltfPath = `/models/beacons/${sectionId}.glb`;
-  const gltf = useGLTF(gltfPath);
+  const profile = resolveBeaconAssetProfile(sectionId);
+
+  if (profile.renderLayer !== 'primaryArtifact') return null;
+
+  const previewEnabled = isMeshyBeaconPreviewEnabled();
+  const previewAsset = resolveMeshyBeaconPreviewAsset({
+    beaconId,
+    order,
+    label: beaconLabel,
+    type: beaconType,
+    assetUrl,
+  });
+
+  if (previewAsset) {
+    return (
+      <BeaconLandmarkArtifact assetPath={previewAsset.path} sectionId={sectionId} state={state} />
+    );
+  }
+
+  if (previewEnabled) return null;
+
+  return (
+    <BeaconLandmarkArtifact
+      assetPath={`/models/beacons/${sectionId}.glb`}
+      sectionId={sectionId}
+      state={state}
+    />
+  );
+}
+
+interface BeaconLandmarkArtifactProps {
+  assetPath: string;
+  sectionId: SectionId;
+  state: BeaconState;
+}
+
+function BeaconLandmarkArtifact({ assetPath, sectionId, state }: BeaconLandmarkArtifactProps) {
+  const gltf = useGLTF(assetPath);
 
   // One uniform per BeaconArtifact instance — drives the emissive intensity
   // of every mesh in the cloned scene through the shared material.

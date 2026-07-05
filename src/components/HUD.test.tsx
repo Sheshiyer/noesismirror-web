@@ -161,6 +161,23 @@ describe('HUD', () => {
     expect(within(performance).getByText('0')).toBeInTheDocument();
   });
 
+  it('renders the mini-map as a memory chart with quieter unobserved POIs', () => {
+    useGameStore.setState({ miniMapOpen: true });
+
+    const { container } = renderHud();
+
+    expect(screen.getByLabelText('Beacon map')).toBeInTheDocument();
+    const observed = container.querySelectorAll('circle[data-poi-state="observed"]');
+    const unobserved = container.querySelectorAll('circle[data-poi-state="unobserved"]');
+
+    expect(observed).toHaveLength(2);
+    expect(unobserved).toHaveLength(1);
+    expect(observed[0]).toHaveAttribute('r', '3.8');
+    expect(observed[0]).toHaveAttribute('fill', '#C5A017');
+    expect(unobserved[0]).toHaveAttribute('r', '2');
+    expect(unobserved[0]).toHaveAttribute('opacity', '0.28');
+  });
+
   it('keeps an open settings drawer visible and accessible while the HUD is auto-hidden', () => {
     useGameStore.setState({ hudVisible: false, settingsOpen: true });
 

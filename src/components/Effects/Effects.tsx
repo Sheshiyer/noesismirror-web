@@ -11,8 +11,13 @@ import { useGameStore, CameraMode } from "../../core/store/gameStore";
 import { useEffectsControls } from "./useEffectsControls";
 import { BeamSceneContext } from "../../app/BeamSceneContext";
 import { useContext } from "react";
+import { getLokaAtmosphereCycleSample } from "../../worldSkin/atmosphereCycle";
 
-export default function Effects() {
+type EffectsProps = {
+  atmosphereCycleEnabled?: boolean;
+};
+
+export default function Effects({ atmosphereCycleEnabled = false }: EffectsProps) {
   const { isHighQuality, cameraMode, bloom: bloomCfg, dof: dofCfg, toneMapping: tmCfg, smaa: smaaEnabled } = useEffectsControls();
 
   const characterRef = useGameStore((state) => state.characterRef);
@@ -48,7 +53,7 @@ export default function Effects() {
 
     if (gl) {
       const renderer = gl as unknown as WebGPURenderer;
-      renderer.toneMappingExposure = Math.pow(tmCfg.exposure, 4.0);
+      renderer.toneMappingExposure = tmCfg.exposure;
     }
   }, [bloomCfg.threshold, bloomCfg.strength, bloomCfg.radius, dofCfg, cameraMode, tmCfg.exposure, gl]);
 
@@ -127,8 +132,6 @@ export default function Effects() {
 
     pp.outputNode = finalNode;
 
-    renderer.toneMapping = tmCfg.enabled ? THREE.ReinhardToneMapping : THREE.NoToneMapping;
-
     return () => {
       postProcessingRef.current = null;
       camera.layers.enableAll();
@@ -141,11 +144,17 @@ export default function Effects() {
     dofCfg.enabled,
     bloomCfg.enabled,
     smaaEnabled,
-    tmCfg.enabled,
   ]);
 
-  useFrame(() => {
+  useFrame(({ clock }) => {
     if (!postProcessingRef.current) return;
+
+    const atmosphere = getLokaAtmosphereCycleSample(clock.elapsedTime, atmosphereCycleEnabled);
+    uParams.current.bloomThresh.value = atmosphere.bloomThreshold;
+    uParams.current.bloomStr.value = atmosphere.bloomStrength;
+    uParams.current.bloomRad.value = atmosphere.bloomRadius;
+    const renderer = gl as unknown as WebGPURenderer;
+    renderer.toneMappingExposure = atmosphere.toneExposure;
 
     if (isHighQuality && dofCfg.enabled && dofCfg.autofocus && characterRef?.current) {
       camera.getWorldPosition(vecCache.cam);

@@ -7,6 +7,7 @@ dist
 .vite
 .wrangler
 .superpowers/
+.meshy-staging/
 
 # Local env files
 .dev.vars

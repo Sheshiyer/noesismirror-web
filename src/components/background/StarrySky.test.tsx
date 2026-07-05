@@ -60,4 +60,11 @@ describe('StarrySky', () => {
     expect(backgroundSource).toContain('LOKA_WORLD_SKIN.sky.starmapIntensity');
     expect(backgroundSource).toContain('LOKA_WORLD_SKIN.sky.starmapRotationSpeed');
   });
+
+  it('keeps character grounding as a shadow, not a cyan additive aura', () => {
+    expect(backgroundSource).toContain('LOKA_WORLD_SKIN.character.groundingShadow');
+    expect(backgroundSource).toContain('THREE.NormalBlending');
+    expect(backgroundSource).not.toContain('0.12, 0.85, 0.78');
+    expect(backgroundSource).not.toContain('Coherence-Emerald aura');
+  });
 });

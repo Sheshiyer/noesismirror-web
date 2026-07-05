@@ -5,12 +5,15 @@ import { useMemo, useEffect, useRef, memo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import {
   texture, equirectUV, uniform, mx_rotate3d, vec3, positionWorld,
-  Fn, vec2, vec4, float, uv, length, smoothstep, sin, oneMinus, atan2
+  Fn, vec2, vec4, float, uv, length, smoothstep, oneMinus
 } from 'three/tsl'
 import { useKTX2Texture } from '@core'
 import { useGameStore } from '../../core/store/gameStore'
 import { uTime } from '../../core/shaders/uniforms';
-import { LOKA_WORLD_SKIN } from '../../worldSkin/lokaSkin';
+import { LOKA_WORLD_SKIN, hexToRgbUnit } from '../../worldSkin/lokaSkin';
+import { getLokaAtmosphereCycleSample } from '../../worldSkin/atmosphereCycle';
+
+const [groundShadowR, groundShadowG, groundShadowB] = hexToRgbUnit(LOKA_WORLD_SKIN.character.groundingShadow)
 
 // TP2-005: North star - Sacred-Gold sprite directly above spawn
 export function NorthStar() {
@@ -33,20 +36,11 @@ export function NorthStar() {
 }
 
 /**
- * TP2-007: Character aura (was: contact shadow).
+ * TP2-007: Character grounding shadow.
  *
- * Shader-driven Coherence-Emerald aura emanating from an invisible torus
- * field around the avatar's feet. Replaces the previous flat disc with a
- * TSL fragment shader that:
- *   - Renders a radial torus profile (peak intensity at ~0.18 of plane radius,
- *     soft fade inward and outward)
- *   - Adds a subtle central bloom (always-present under-figure glow)
- *   - Modulates with a slow breath pulse (sine on uTime)
- *   - Adds a 6-fold rotational flow (circling-energy effect)
- *
- * Bioluminescent principle per brand guide: light originates from within the
- * figure's field, not projected onto it. Additive blend reads as a glow, not
- * an occluder. Subscribes to gameStore.characterRef and tracks each frame.
+ * Kept as a plain contact shadow rather than a player-selection aura. The
+ * previous Coherence-Emerald additive torus read as a cyan gameplay ring and
+ * fought the calmer loka-field skin.
  */
 export function CharacterShadow() {
   const meshRef = useRef<THREE.Mesh>(null)
@@ -56,37 +50,19 @@ export function CharacterShadow() {
   const material = useMemo(() => {
     const mat = new MeshBasicNodeMaterial({
       transparent: true,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.NormalBlending,
       depthWrite: false,
       side: THREE.DoubleSide,
       toneMapped: false,
     })
 
-    // Coherence-Emerald in linear-ish space — bright enough for additive blend
-    mat.colorNode = vec3(0.12, 0.85, 0.78)
+    mat.colorNode = vec3(groundShadowR, groundShadowG, groundShadowB)
 
     mat.opacityNode = Fn(() => {
-      // Distance from plane center (0..~0.5 inside the plane bounds)
       const d = length(uv().sub(vec2(0.5, 0.5)))
-
-      // Torus-field profile — tightened: peak ring at d=0.28, fading sharply
-      // outward by d=0.48. No central bloom (dropped — was overdriving the
-      // additive blend against the dark grass canopy and reading as a flat
-      // cyan disc). The aura is now a ring, not a halo.
-      const ringInner = smoothstep(float(0.18), float(0.28), d)
-      const ringOuter = oneMinus(smoothstep(float(0.28), float(0.48), d))
-      const ring = ringInner.mul(ringOuter)
-
-      // Breath pulse — slow sine on uTime, 0.9..1.0 amplitude
-      const pulse = sin(uTime.mul(float(0.6))).mul(float(0.05)).add(float(0.95))
-
-      // Rotational flow — 6-fold sine on polar angle, subtle
-      const angle = atan2(uv().y.sub(float(0.5)), uv().x.sub(float(0.5)))
-      const flow = sin(angle.mul(float(6.0)).add(uTime.mul(float(1.0)))).mul(float(0.06)).add(float(0.94))
-
-      // Final intensity dropped from 0.7 → 0.32 so the additive blend
-      // doesn't blow out against grass.
-      return ring.mul(pulse).mul(flow).mul(float(0.32))
+      const body = oneMinus(smoothstep(float(0.02), float(0.42), d))
+      const feather = oneMinus(smoothstep(float(0.28), float(0.5), d))
+      return body.mul(feather).mul(float(LOKA_WORLD_SKIN.character.groundingShadowOpacity))
     })()
 
     return mat
@@ -102,7 +78,7 @@ export function CharacterShadow() {
 
   return (
     <mesh ref={meshRef} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
-      <planeGeometry args={[2.4, 2.4, 1, 1]} />
+      <planeGeometry args={[LOKA_WORLD_SKIN.character.groundingShadowSize, LOKA_WORLD_SKIN.character.groundingShadowSize, 1, 1]} />
       <primitive object={material} attach="material" />
     </mesh>
   )
@@ -112,12 +88,14 @@ type BackgroundProps = {
   intensity?: number
   axis?: [number, number, number]
   speed?: number
+  atmosphereCycleEnabled?: boolean
 }
 
 export const Background = memo(function Background({
   intensity = LOKA_WORLD_SKIN.sky.starmapIntensity,
   axis = [0, 1, 0],
   speed = LOKA_WORLD_SKIN.sky.starmapRotationSpeed,
+  atmosphereCycleEnabled = false,
 }: BackgroundProps) {
   const { scene } = useThree()
 
@@ -138,6 +116,11 @@ export const Background = memo(function Background({
     uniforms.uAxis.value.set(axis[0], axis[1], axis[2]).normalize()
     uniforms.uSpeed.value = speed
   }, [intensity, axis, speed])
+
+  useFrame(({ clock }) => {
+    const atmosphere = getLokaAtmosphereCycleSample(clock.elapsedTime, atmosphereCycleEnabled)
+    uniforms.uIntensity.value = atmosphere.starmapIntensity
+  })
 
   useEffect(() => {
     if (map) {

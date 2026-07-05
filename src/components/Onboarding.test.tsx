@@ -61,14 +61,15 @@ describe('Onboarding', () => {
     });
   });
 
-  it('keeps the returning welcome chip out of the top-right session controls lane', async () => {
+  it('keeps the returning welcome chip below the compass and out of session controls', async () => {
     renderOnboarding();
 
     const chip = await screen.findByRole('status');
 
-    expect(chip).toHaveClass('top-20');
+    expect(chip).toHaveClass('top-40');
     expect(chip).toHaveClass('left-1/2');
     expect(chip).toHaveClass('-translate-x-1/2');
     expect(chip).not.toHaveClass('right-6');
+    expect(chip).not.toHaveClass('top-20');
   });
 });

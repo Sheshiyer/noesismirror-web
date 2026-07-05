@@ -464,11 +464,15 @@ export default function HUD({ personId, personName, beacons }: HUDProps) {
     return beacons.map((b) => {
       const nx = Math.max(-1, Math.min(1, b.position.x / MAP_HALF_EXTENT));
       const nz = Math.max(-1, Math.min(1, b.position.z / MAP_HALF_EXTENT));
+      const visited = visitedSet.has(b.id);
       return {
         id: b.id,
         cx: half + nx * half,
         cy: half + nz * half,
-        visited: visitedSet.has(b.id),
+        state: visited ? 'observed' : 'unobserved',
+        radius: visited ? 3.8 : 2,
+        opacity: visited ? 0.95 : 0.28,
+        fill: visited ? '#C5A017' : '#10B5A7',
       };
     });
   }, [beacons, visitedSet]);
@@ -680,9 +684,13 @@ export default function HUD({ personId, personName, beacons }: HUDProps) {
                 key={d.id}
                 cx={d.cx}
                 cy={d.cy}
-                r={3}
-                fill={d.visited ? '#C5A017' : '#10B5A7'}
-                opacity={d.visited ? 1 : 0.7}
+                r={d.radius}
+                fill={d.fill}
+                opacity={d.opacity}
+                stroke={d.state === 'observed' ? '#F0EDE3' : 'none'}
+                strokeOpacity={0.35}
+                strokeWidth={d.state === 'observed' ? 0.8 : 0}
+                data-poi-state={d.state}
               />
             ))}
             {/* Character marker at center */}
